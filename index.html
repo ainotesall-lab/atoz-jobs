@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A to Z Job Updates</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#17233c}
+header{background:#102b55;color:white;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0}
+nav{background:#174b87;padding:13px;text-align:center}
+nav a{color:white;text-decoration:none;margin:0 12px;font-weight:bold}
+.hero{background:linear-gradient(120deg,#174b87,#287bd0);color:white;text-align:center;padding:35px 15px}
+.hero h2{font-size:27px;margin:0 0 10px}
+.search{width:90%;max-width:500px;padding:14px;border:0;border-radius:8px;font-size:16px}
+.container{max-width:1000px;margin:22px auto;padding:0 14px}
+.categories{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+.categories button{border:0;background:#dce9fa;color:#174b87;padding:11px 16px;border-radius:20px;font-weight:bold}
+.categories button.active{background:#174b87;color:white}
+.job{background:white;padding:18px;margin-bottom:14px;border-radius:12px;box-shadow:0 2px 9px #00000012}
+.job h3{margin:0 0 10px;color:#174b87}
+.job p{margin:7px 0;color:#46536a}
+.tag{display:inline-block;background:#e6f5eb;color:#16743c;padding:5px 9px;border-radius:5px;font-size:12px}
+.apply{display:inline-block;background:#087b49;color:white;text-decoration:none;padding:10px 17px;border-radius:6px;margin-top:10px}
+footer{text-align:center;background:#102b55;color:white;padding:24px;margin-top:35px}
+.whatsapp{display:inline-block;background:#159c58;color:white;padding:12px 18px;border-radius:7px;text-decoration:none;margin:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>📢 A to Z Job Updates</h1>
+<p>Latest Government & Private Job Notifications</p>
+</header>
+<nav>
+<a href="#jobs">Latest Jobs</a>
+<a href="#about">About</a>
+<a href="#contact">Contact</a>
+</nav>
+<section class="hero">
+<h2>Find Your Dream Government Job</h2>
+<p>Railway | Banking | SSC | State Jobs | Results</p>
+<input class="search" id="search" placeholder="Search jobs..." oninput="filterJobs()">
+</section>
+<div class="container" id="jobs">
+<h2>Job Categories</h2>
+<div class="categories">
+<button class="active" onclick="chooseCategory('All',this)">All</button>
+<button onclick="chooseCategory('Railway',this)">Railway</button>
+<button onclick="chooseCategory('Banking',this)">Banking</button>
+<button onclick="chooseCategory('SSC',this)">SSC</button>
+<button onclick="chooseCategory('State',this)">State Jobs</button>
+</div>
+<h2>Latest Job Updates</h2>
+<div id="jobList">
+<div class="job" data-category="Railway">
+<span class="tag">Railway</span>
+<h3>Railway Recruitment - Official Updates</h3>
+<p>Check the latest Railway recruitment notifications.</p>
+<a class="apply" href="https://www.rrbapply.gov.in/" target="_blank">Official Website</a>
+</div>
+<div class="job" data-category="Banking">
+<span class="tag">Banking</span>
+<h3>IBPS Recruitment - Official Updates</h3>
+<p>Check current banking recruitment notifications.</p>
+<a class="apply" href="https://www.ibps.in/" target="_blank">Official Website</a>
+</div>
+<div class="job" data-category="SSC">
+<span class="tag">SSC</span>
+<h3>SSC Recruitment - Official Updates</h3>
+<p>Check SSC notifications and application details.</p>
+<a class="apply" href="https://ssc.gov.in/" target="_blank">Official Website</a>
+</div>
+<div class="job" data-category="State">
+<span class="tag">State Jobs</span>
+<h3>State Government Jobs - Official Updates</h3>
+<p>Check your state government recruitment portal.</p>
+<a class="apply" href="https://www.tgpsc.gov.in/" target="_blank">Official Website</a>
+</div>
+</div>
+<p id="noResults" hidden>No matching jobs found.</p>
+</div>
+<section class="container" id="about">
+<h2>About Us</h2>
+<p>A to Z Job Updates provides information about government and private job notifications. Always verify details on the official recruitment website.</p>
+</section>
+<section class="container" id="contact">
+<h2>Join Our Updates</h2>
+<a class="whatsapp" href="https://wa.me/" target="_blank">WhatsApp</a>
+</section>
+<footer>© 2026 A to Z Job Updates | All Rights Reserved</footer>
+<script>
+let selectedCategory="All";
+function chooseCategory(category,button){
+selectedCategory=category;
+document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+filterJobs();
+}
+function filterJobs(){
+let search=document.getElementById("search").value.toLowerCase();
+let jobs=document.querySelectorAll(".job");
+let count=0;
+jobs.forEach(job=>{
+let matchCategory=selectedCategory==="All"||job.dataset.category===selectedCategory;
+let matchSearch=job.innerText.toLowerCase().includes(search);
+job.style.display=matchCategory&&matchSearch?"block":"none";
+if(matchCategory&&matchSearch)count++;
+});
+document.getElementById("noResults").hidden=count!==0;
+}
+</script>
+</body>
+</html>
+  
