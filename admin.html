@@ -49,6 +49,17 @@ small{color:#68758a}
 <input id="applyUrl" type="url" placeholder="Apply Link">
 <input id="notificationUrl" type="url" placeholder="Notification PDF Link">
  <input type="file" id="pdfFile" accept="application/pdf">
+ 
+<label>Job Category</label>
+<select id="jobCategory">
+  <option value="latest_jobs">Latest Jobs</option>
+  <option value="admit_cards">Admit Cards</option>
+  <option value="results">Results</option>
+  <option value="answer_keys">Answer Keys</option>
+  <option value="admissions">Admissions</option>
+  <option value="syllabus">Syllabus</option>
+</select>
+ 
 <button type="button" onclick="uploadPDF()">Upload PDF</button>
 <p id="pdfMessage"></p>
 <textarea id="description" placeholder="Job Description"></textarea>
