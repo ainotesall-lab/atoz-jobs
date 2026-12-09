@@ -112,6 +112,98 @@ if(matchCategory&&matchSearch)count++;
 document.getElementById("noResults").hidden=count!==0;
 }
 </script>
+  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const supabaseURL = "https://tsrrqgascwaxccktngin.supabase.co";
+const supabaseKey = "sb_publishable_H-75_Pd7gEXqkJ1xTQ42Xw_sVIJ663j";
+
+const jobDB = supabase.createClient(supabaseURL, supabaseKey);
+
+async function loadPublishedJobs() {
+  const list = document.getElementById("jobList");
+  const message = document.getElementById("noResults");
+
+  const { data, error } = await jobDB
+    .from("jobs")
+    .select("*")
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Jobs loading error: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    message.hidden = false;
+    message.textContent = "No published jobs available.";
+    return;
+  }
+
+  message.hidden = true;
+
+  data.forEach(job => {
+    const card = document.createElement("div");
+    card.className = "job";
+    card.dataset.category = job.category || "Other";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = job.category || "Other";
+
+    const title = document.createElement("h3");
+    title.textContent = job.title;
+
+    const details = document.createElement("p");
+    details.textContent =
+      (job.department || "") + " | " +
+      (job.qualification || "") + " | " +
+      (job.vacancies ? "Vacancies: " + job.vacancies : "");
+
+    card.append(tag, title, details);
+
+    if (job.last_date) {
+      const date = document.createElement("p");
+      date.textContent = "Last Date: " + job.last_date;
+      card.append(date);
+    }
+
+    if (job.description) {
+      const desc = document.createElement("p");
+      desc.textContent = job.description;
+      card.append(desc);
+    }
+
+    if (job.notification_url) {
+      const pdf = document.createElement("a");
+      pdf.className = "apply";
+      pdf.href = job.notification_url;
+      pdf.target = "_blank";
+      pdf.textContent = "Notification PDF";
+      card.append(pdf);
+    }
+
+    if (job.apply_url) {
+      const apply = document.createElement("a");
+      apply.className = "apply";
+      apply.href = job.apply_url;
+      apply.target = "_blank";
+      apply.textContent = "Apply Now";
+      card.append(apply);
+    }
+
+    list.append(card);
+  });
+}
+
+loadPublishedJobs();
+</script>
+</body>
+</html>
+
 </body>
 </html>
   
