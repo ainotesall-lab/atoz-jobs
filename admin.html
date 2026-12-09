@@ -48,6 +48,9 @@ small{color:#68758a}
 <input id="lastDate" type="date">
 <input id="applyUrl" type="url" placeholder="Apply Link">
 <input id="notificationUrl" type="url" placeholder="Notification PDF Link">
+ <input type="file" id="pdfFile" accept="application/pdf">
+<button type="button" onclick="uploadPDF()">Upload PDF</button>
+<p id="pdfMessage"></p>
 <textarea id="description" placeholder="Job Description"></textarea>
 <select id="status">
 <option value="draft">Draft</option>
@@ -158,6 +161,42 @@ function clearForm(){
  ["jobTitle","department","qualification","vacancies","lastDate","applyUrl","notificationUrl","description"].forEach(id=>document.getElementById(id).value="");
  document.getElementById("status").value="draft";
 }
+ 
+async function uploadPDF(){
+  const file = document.getElementById("pdfFile").files[0];
+  const message = document.getElementById("pdfMessage");
+
+  if(!file){
+    message.textContent = "Please select a PDF file.";
+    return;
+  }
+
+  if(file.type !== "application/pdf"){
+    message.textContent = "Only PDF files are allowed.";
+    return;
+  }
+
+  const fileName = Date.now() + "-" + file.name;
+
+  const {data, error} = await db.storage
+    .from("job-notifications")
+    .upload(fileName, file);
+
+  if(error){
+    message.textContent = error.message;
+    return;
+  }
+
+  const {data: urlData} = db.storage
+    .from("job-notifications")
+    .getPublicUrl(data.path);
+
+  document.getElementById("notificationUrl").value =
+    urlData.publicUrl;
+
+  message.textContent = "PDF uploaded successfully!";
+}
+ 
 async function logout(){
  await db.auth.signOut();
  location.reload();
