@@ -44,6 +44,40 @@ footer{text-align:center;background:#102b55;color:white;padding:24px;margin-top:
 <p>Railway | Banking | SSC | State Jobs | Results</p>
 <input class="search" id="search" placeholder="Search jobs..." oninput="filterJobs()">
 </section>
+  
+<!-- QUICK LINKS -->
+<div class="quick-links">
+  <a href="#jobList" class="link-red">Latest Jobs</a>
+  <a href="#admitCards" class="link-green">Admit Cards</a>
+  <a href="#results" class="link-blue">Results</a>
+  <a href="#answerKeys" class="link-orange">Answer Keys</a>
+  <a href="#jobList" class="link-purple">Admissions</a>
+  <a href="#jobList" class="link-dark">Syllabus</a>
+</div>
+
+<style>
+.quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 15px 0;
+}
+.quick-links a {
+  color: white;
+  text-align: center;
+  padding: 14px 5px;
+  border-radius: 5px;
+  font-weight: bold;
+  text-decoration: none;
+}
+.link-red { background: #dc3545; }
+.link-green { background: #198754; }
+.link-blue { background: #0d6efd; }
+.link-orange { background: #fd7e14; }
+.link-purple { background: #6f42c1; }
+.link-dark { background: #343a40; }
+</style>
+  
 <div class="container" id="jobs">
 <h2>Job Categories</h2>
 <div class="categories">
@@ -202,26 +236,7 @@ async function loadPublishedJobs() {
 
 loadPublishedJobs();
 </script>
-  
-<!-- RESULTS & ADMIT CARDS SECTION -->
-<section id="results-section">
-  <h2>📢 Results & Admit Cards</h2>
 
-  <div class="category-box">
-    <h3>📋 Latest Results</h3>
-    <div id="resultsList">
-      <p>Latest Results Coming Soon...</p>
-    </div>
-  </div>
-
-  <div class="category-box">
-    <h3>🎫 Admit Cards</h3>
-    <div id="admitCardsList">
-      <p>Admit Cards Coming Soon...</p>
-    </div>
-  </div>
-</section>
-  
 </body>
 </html>
 
