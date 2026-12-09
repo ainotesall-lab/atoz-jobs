@@ -157,7 +157,12 @@ const jobDB = supabase.createClient(supabaseURL, supabaseKey);
 
 async function loadPublishedJobs() {
   const list = document.getElementById("jobList");
-  const message = document.getElementById("noResults");
+
+const admitList = document.getElementById("admitCardsList");
+const resultList = document.getElementById("resultsList");
+const answerList = document.getElementById("answerKeysList");
+
+const message = document.getElementById("noResults");
 
   const { data, error } = await jobDB
     .from("jobs")
@@ -171,6 +176,9 @@ async function loadPublishedJobs() {
   }
 
   list.innerHTML = "";
+  if (admitList) admitList.innerHTML = "";
+if (resultList) resultList.innerHTML = "";
+if (answerList) answerList.innerHTML = "";
 
   if (!data || data.length === 0) {
     message.hidden = false;
@@ -230,7 +238,17 @@ async function loadPublishedJobs() {
       card.append(apply);
     }
 
-    list.append(card);
+    const category = (job.category || "").toLowerCase();
+
+if (category === "admit_cards" && admitList) {
+  admitList.append(card);
+} else if (category === "results" && resultList) {
+  resultList.append(card);
+} else if (category === "answer_keys" && answerList) {
+  answerList.append(card);
+} else {
+  list.append(card);
+}
   });
 }
 
