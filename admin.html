@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A to Z Job Updates - Admin</title>
+<style>
+body{font-family:Arial;background:#f1f5fb;margin:0;color:#17233c}
+header{background:#102b55;color:white;padding:20px;text-align:center}
+main{max-width:700px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 10px #0001}
+input,textarea,select{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #ccd4e0;border-radius:7px;box-sizing:border-box}
+button{background:#174b87;color:white;padding:12px 18px;border:0;border-radius:7px;margin:5px;cursor:pointer}
+.danger{background:#c0392b}
+.job{border-bottom:1px solid #ddd;padding:12px 0}
+small{color:#68758a}
+</style>
+</head>
+<body>
+<header>
+<h2>🔐 A to Z Job Updates</h2>
+<p>Admin Dashboard</p>
+</header>
+<main>
+<div class="card" id="loginBox">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMessage"></p>
+</div>
+
+<div id="dashboard" hidden>
+<div class="card">
+<h3>Add / Edit Job</h3>
+<input id="jobTitle" placeholder="Job Title">
+<input id="department" placeholder="Department">
+<select id="category">
+<option value="Railway">Railway</option>
+<option value="Banking">Banking</option>
+<option value="SSC">SSC</option>
+<option value="State">State Jobs</option>
+<option value="Other">Other</option>
+</select>
+<input id="qualification" placeholder="Qualification">
+<input id="vacancies" type="number" placeholder="Vacancies">
+<input id="lastDate" type="date">
+<input id="applyUrl" type="url" placeholder="Apply Link">
+<input id="notificationUrl" type="url" placeholder="Notification PDF Link">
+<textarea id="description" placeholder="Job Description"></textarea>
+<select id="status">
+<option value="draft">Draft</option>
+<option value="published">Published</option>
+</select>
+<button onclick="saveJob()">Save Job</button>
+<button onclick="clearForm()">Clear</button>
+<p id="message"></p>
+</div>
+<div class="card">
+<h3>Manage Jobs</h3>
+<div id="jobList">Loading jobs...</div>
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let editingId = null;
+
+async function login(){
+ const {error}=await db.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+ if(error){document.getElementById("loginMessage").textContent=error.message;return;}
+ await checkAdmin();
+}
+async function checkAdmin(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user)return;
+ const {data,error}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ if(error||!data){document.getElementById("loginMessage").textContent="This account is not an admin.";return;}
+ document.getElementById("loginBox").hidden=true;
+ document.getElementById("dashboard").hidden=false;
+ loadJobs();
+}
+async function loadJobs(){
+ const {data,error}=await db.from("jobs").select("*").order("created_at",{ascending:false});
+ if(error){document.getElementById("jobList").textContent=error.message;return;}
+ document.getElementById("jobList").innerHTML="";
+ data.forEach(j=>{
+  const div=document.createElement("div");
+  div.className="job";
+  const title=document.createElement("strong");
+  title.textContent=j.title;
+  const info=document.createElement("p");
+  info.textContent=(j.category||"") + " | " + (j.status||"");
+  const edit=document.createElement("button");
+  edit.textContent="Edit";
+  edit.onclick=()=>editJob(j);
+  const del=document.createElement("button");
+  del.textContent="Delete";
+  del.className="danger";
+  del.onclick=()=>deleteJob(j.id);
+  div.append(title,info,edit,del);
+  document.getElementById("jobList").append(div);
+ });
+}
+async function saveJob(){
+ const job={
+  title:document.getElementById("jobTitle").value.trim(),
+  department:document.getElementById("department").value,
+  category:document.getElementById("category").value,
+  qualification:document.getElementById("qualification").value,
+  vacancies:Number(document.getElementById("vacancies").value)||null,
+  last_date:document.getElementById("lastDate").value||null,
+  apply_url:document.getElementById("applyUrl").value,
+  notification_url:document.getElementById("notificationUrl").value,
+  description:document.getElementById("description").value,
+  status:document.getElementById("status").value
+ };
+ if(!job.title){document.getElementById("message").textContent="Enter Job Title";return;}
+ let result;
+ if(editingId){
+  result=await db.from("jobs").update(job).eq("id",editingId);
+ }else{
+  result=await db.from("jobs").insert(job);
+ }
+ document.getElementById("message").textContent=result.error?result.error.message:"Job saved successfully!";
+ if(!result.error){clearForm();loadJobs();}
+}
+function editJob(j){
+ editingId=j.id;
+ document.getElementById("jobTitle").value=j.title||"";
+ document.getElementById("department").value=j.department||"";
+ document.getElementById("category").value=j.category||"Other";
+ document.getElementById("qualification").value=j.qualification||"";
+ document.getElementById("vacancies").value=j.vacancies||"";
+ document.getElementById("lastDate").value=j.last_date||"";
+ document.getElementById("applyUrl").value=j.apply_url||"";
+ document.getElementById("notificationUrl").value=j.notification_url||"";
+ document.getElementById("description").value=j.description||"";
+ document.getElementById("status").value=j.status||"draft";
+ window.scrollTo(0,0);
+}
+async function deleteJob(id){
+ if(!confirm("Delete this job?"))return;
+ const {error}=await db.from("jobs").delete().eq("id",id);
+ if(error)alert(error.message);else loadJobs();
+}
+function clearForm(){
+ editingId=null;
+ ["jobTitle","department","qualification","vacancies","lastDate","applyUrl","notificationUrl","description"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("status").value="draft";
+}
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+checkAdmin();
+</script>
+</body>
+</html>
