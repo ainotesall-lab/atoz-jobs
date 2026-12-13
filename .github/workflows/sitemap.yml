@@ -1,0 +1,101 @@
+
+name: Update Dynamic Sitemap
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sitemap:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate sitemap from Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+
+          async function main() {
+            const base = process.env.SUPABASE_URL.replace(/\/$/, "");
+            const key = process.env.SUPABASE_KEY;
+            const site = "https://ainotesall-lab.github.io/atoz-jobs/";
+
+            if (!base || !key) throw new Error("Supabase secrets missing");
+
+            let jobs = [];
+            let start = 0;
+
+            while (true) {
+              const response = await fetch(
+                `${base}/rest/v1/jobs?select=id&status=eq.published&order=created_at.desc`,
+                {
+                  headers: {
+                    apikey: key,
+                    Range: `${start}-${start + 999}`
+                  }
+                }
+              );
+
+              if (!response.ok) {
+                throw new Error("Supabase error: " + await response.text());
+              }
+
+              const page = await response.json();
+              jobs.push(...page);
+
+              if (page.length < 1000) break;
+              start += 1000;
+            }
+
+            const urls = [
+              site,
+              site + "job.html",
+              ...jobs.map(job =>
+                site + "job.html?id=" + encodeURIComponent(job.id)
+              )
+            ];
+
+            const uniqueUrls = [...new Set(urls)];
+            const lastmod = new Date().toISOString();
+
+            const xml = `<?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          ${uniqueUrls.map(url => `
+          <url>
+            <loc>${url}</loc>
+            <lastmod>${lastmod}</lastmod>
+          </url>`).join("")}
+          </urlset>`;
+
+            fs.writeFileSync("sitemap.xml", xml.trim() + "\n");
+            console.log("Sitemap URLs generated:", uniqueUrls.length);
+          }
+
+          main().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Commit and push sitemap
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml
+          if git diff --cached --quiet; then
+            echo "Sitemap has no changes"
+          else
+            git commit -m "Update dynamic sitemap"
+            git push
+          fi
+          
