@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A to Z Job Updates - Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5fb;color:#17233c;font-family:Arial,sans-serif}header{background:#102b55;color:white;text-align:center;padding:18px}main{max-width:900px;margin:20px auto;padding:0 13px}.card{background:white;padding:18px;border-radius:12px;margin-bottom:17px;box-shadow:0 2px 10px #0001}input,textarea,select{width:100%;padding:12px;margin:7px 0 13px;border:1px solid #ccd4e0;border-radius:7px;font:inherit}textarea{min-height:110px}label{font-weight:bold;font-size:14px}button{background:#174b87;color:white;padding:11px 15px;border:0;border-radius:7px;margin:4px;cursor:pointer}.danger{background:#c0392b}.muted{background:#e8eef8;color:#174b87}.jobrow{border-bottom:1px solid #e1e6ee;padding:13px 0}.jobrow:last-child{border:0}.status{font-size:12px;color:#68758a}.message{padding:9px 0;color:#174b87;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><h2>🔐 A to Z Job Updates</h2><p>Admin Dashboard</p><a href="index.html" style="color:white">View Website</a></header>
+<main>
+<div class="card" id="loginBox"><h3>Admin Login</h3><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">Login</button><p id="loginMessage" class="message"></p></div>
+<div id="dashboard" class="hidden">
+<div class="card"><h3 id="formHeading">Add New Update</h3><input type="hidden" id="recordId">
+<label>Update Title *</label><input id="title" placeholder="Example: Railway Technician Recruitment 2026">
+<div class="grid"><div><label>Department / Board</label><input id="department" placeholder="RRB, IBPS, SSC..."></div><div><label>Job Category</label><select id="category"><option>Railway</option><option>Banking</option><option>SSC</option><option>UPSC</option><option>State</option><option>Other</option></select></div></div>
+<div class="grid"><div><label>Website Section</label><select id="jobType"><option value="latest_jobs">Latest Jobs</option><option value="admit_cards">Admit Cards</option><option value="results">Results</option><option value="answer_keys">Answer Keys</option><option value="admissions">Admissions</option><option value="syllabus">Syllabus</option></select></div><div><label>Status</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option></select></div></div>
+<div class="grid"><div><label>Qualification</label><input id="qualification" placeholder="10th / 12th / Degree"></div><div><label>Number of Vacancies</label><input id="vacancies" type="number" min="0"></div></div>
+<label>Last Date</label><input id="lastDate" type="date">
+<label>Apply Link</label><input id="applyUrl" type="url" placeholder="https://...">
+<label>Notification PDF URL (optional)</label><input id="notificationUrl" type="url" placeholder="https://...">
+<label>Upload PDF</label><input id="pdfFile" type="file" accept="application/pdf"><button type="button" id="uploadBtn" class="muted">Upload PDF to Storage</button><p id="pdfMessage" class="message"></p>
+<label>Description / Important Details</label><textarea id="description" placeholder="Eligibility, age limit, fees, exam dates, instructions..."></textarea>
+<button id="saveBtn">Save Update</button><button id="clearBtn" class="muted">Clear Form</button><p id="formMessage" class="message"></p></div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Manage Updates</h3><button id="refreshBtn" class="muted">Refresh</button></div><input id="adminSearch" placeholder="Search your updates..."><div id="adminJobList">Loading...</div><button id="logoutBtn" class="danger">Logout</button></div>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="Config.js"></script>
+<script>
+(() => {
+ const cfg=window.APP_CONFIG||{},db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY),$=id=>document.getElementById(id);let allJobs=[];
+ const fields=["title","department","category","jobType","qualification","vacancies","lastDate","applyUrl","notificationUrl","description","status"];
+ const msg=(id,t)=>$(id).textContent=t;
+ async function checkAdmin(){
+  const {data:{user},error:userError}=await db.auth.getUser();
+  if(userError||!user)return false;
+  const {data,error}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(error||!data){msg("loginMessage",error?error.message:"This account is not an admin.");await db.auth.signOut();return false}
+  $("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadJobs();return true;
+ }
+ async function login(){msg("loginMessage","Signing in...");const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("loginMessage",error.message);return}await checkAdmin()}
+ async function loadJobs(){
+  msg("adminJobList","Loading updates...");
+  const {data,error}=await db.from("jobs").select("*").order("created_at",{ascending:false});
+  if(error){msg("adminJobList",error.message);return}allJobs=data||[];renderJobs();
+ }
+ function renderJobs(){
+  const root=$("adminJobList");root.replaceChildren();const q=$("adminSearch").value.toLowerCase();
+  const rows=allJobs.filter(j=>[j.title,j.department,j.category,j.job_type,j.status].join(" ").toLowerCase().includes(q));
+  if(!rows.length){root.textContent="No updates found.";return}
+  rows.forEach(j=>{const row=document.createElement("div");row.className="jobrow";const title=document.createElement("strong");title.textContent=j.title||"Untitled";const info=document.createElement("p");info.className="status";info.textContent=(j.category||"Other")+" | "+(j.job_type||"latest_jobs")+" | "+(j.status||"draft");
+   const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=()=>editJob(j);
+   const del=document.createElement("button");del.textContent="Delete";del.className="danger";del.onclick=()=>deleteJob(j.id);
+   row.append(title,info,edit,del);root.append(row);
+  });
+ }
+ function clearForm(){ $("recordId").value="";fields.forEach(id=>{if($(id))$(id).value=""});$("category").value="Other";$("jobType").value="latest_jobs";$("status").value="draft";$("pdfFile").value="";$("formHeading").textContent="Add New Update";msg("formMessage","");msg("pdfMessage","");}
+ function editJob(j){$("recordId").value=j.id;$("title").value=j.title||"";$("department").value=j.department||"";$("category").value=j.category||"Other";$("jobType").value=j.job_type||"latest_jobs";$("qualification").value=j.qualification||"";$("vacancies").value=j.vacancies??"";$("lastDate").value=j.last_date||"";$("applyUrl").value=j.apply_url||"";$("notificationUrl").value=j.notification_url||"";$("description").value=j.description||"";$("status").value=j.status||"draft";$("formHeading").textContent="Edit Update";window.scrollTo({top:0,behavior:"smooth"})}
+ async function saveJob(){
+  const title=$("title").value.trim();if(!title){msg("formMessage","Please enter the update title.");return}
+  const payload={title,department:$("department").value.trim(),category:$("category").value,job_type:$("jobType").value,qualification:$("qualification").value.trim(),vacancies:$("vacancies").value?Number($("vacancies").value):null,last_date:$("lastDate").value||null,apply_url:$("applyUrl").value.trim()||null,notification_url:$("notificationUrl").value.trim()||null,description:$("description").value.trim(),status:$("status").value};
+  const id=$("recordId").value;msg("formMessage","Saving...");
+  const result=id?await db.from("jobs").update(payload).eq("id",id):await db.from("jobs").insert(payload);
+  if(result.error){msg("formMessage","Save failed: "+result.error.message);return}
+  msg("formMessage","Saved successfully.");clearForm();await loadJobs();
+ }
+ async function deleteJob(id){if(!confirm("Permanently delete this update?"))return;const {error}=await db.from("jobs").delete().eq("id",id);if(error)alert(error.message);else await loadJobs()}
+ async function uploadPDF(){
+  const file=$("pdfFile").files[0];if(!file){msg("pdfMessage","Please choose a PDF file.");return}
+  if(file.type!=="application/pdf"){msg("pdfMessage","Only PDF files are allowed.");return}
+  if(file.size>15*1024*1024){msg("pdfMessage","PDF must be smaller than 15 MB.");return}
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=Date.now()+"-"+Math.random().toString(36).slice(2)+"-"+safe;
+  msg("pdfMessage","Uploading...");
+  const {data,error}=await db.storage.from(cfg.STORAGE_BUCKET||"job-notifications").upload(path,file,{contentType:"application/pdf",upsert:false});
+  if(error){msg("pdfMessage","Upload failed: "+error.message);return}
+  const {data:urlData}=db.storage.from(cfg.STORAGE_BUCKET||"job-notifications").getPublicUrl(data.path);
+  $("notificationUrl").value=urlData.publicUrl;msg("pdfMessage","PDF uploaded. URL added to the form; click Save Update.");
+ }
+ $("loginBtn").onclick=login;$("saveBtn").onclick=saveJob;$("clearBtn").onclick=clearForm;$("uploadBtn").onclick=uploadPDF;$("refreshBtn").onclick=loadJobs;$("logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};$("adminSearch").addEventListener("input",renderJobs);
+ db.auth.getSession().then(({data})=>{if(data.session)checkAdmin()});
+})();
+</script></body></html>

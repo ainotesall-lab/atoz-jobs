@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A to Z Job Updates - latest government jobs, admit cards, results, answer keys and admissions.">
+<meta name="theme-color" content="#12356b">
+<title>A to Z Job Updates | Latest Government Jobs</title>
+<style>
+:root{--navy:#102b55;--blue:#174b87;--light:#f3f6fb;--ink:#17233c;--muted:#66738a;--line:#e3e9f2}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--light);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:20px 14px;text-align:center}header h1{margin:0;font-size:clamp(22px,5vw,32px)}header p{margin:7px 0 0;color:#e4edff}
+nav{background:#174b87;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:11px}nav a{color:#fff;text-decoration:none;font-weight:bold;padding:8px 10px;border-radius:6px}nav a:hover{background:#ffffff22}
+.hero{background:linear-gradient(120deg,#174b87,#287bd0);color:#fff;text-align:center;padding:28px 14px}.hero h2{margin:0 0 8px;font-size:26px}.hero p{margin:0 0 16px}
+.search{width:min(94%,560px);padding:14px;border:0;border-radius:8px;font-size:16px;outline:0}
+.container{max-width:1120px;margin:20px auto;padding:0 14px}.quick-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px auto;max-width:1120px;padding:0 14px}
+.quick-links a{color:white;text-align:center;padding:15px 5px;border-radius:8px;font-weight:bold;text-decoration:none;box-shadow:0 2px 7px #00000012}
+.red{background:#c93445}.green{background:#198754}.blue{background:#0d6efd}.orange{background:#e87916}.purple{background:#7044bd}.dark{background:#343a40}
+h2.section-title{font-size:21px;margin:24px 0 12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.filters button,.plain-btn{border:1px solid #cbd7e8;background:#fff;color:var(--blue);padding:9px 13px;border-radius:20px;font-weight:bold;cursor:pointer}.filters button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.toolbar select{padding:10px;border:1px solid #ccd6e4;border-radius:7px;background:white}
+.job-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.job{background:#fff;padding:17px;border-radius:11px;border:1px solid var(--line);box-shadow:0 2px 8px #00000009;display:flex;flex-direction:column;min-width:0}.job h3{color:var(--blue);font-size:18px;line-height:1.35;margin:9px 0}.job p{color:#46536a;margin:5px 0;line-height:1.45;overflow-wrap:anywhere}.tag{display:inline-block;align-self:flex-start;background:#e6f5eb;color:#16743c;padding:5px 9px;border-radius:5px;font-size:12px;font-weight:bold}.meta{font-size:13px;color:var(--muted)!important}.job-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:12px}.apply,.secondary{display:inline-block;text-decoration:none;border:0;padding:10px 13px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:14px}.apply{background:#087b49;color:white}.secondary{background:#e8eef8;color:#174b87}.empty,.notice{background:#fff;padding:18px;border-radius:10px;color:var(--muted);border:1px solid var(--line)}
+.pagination{display:flex;gap:8px;justify-content:center;align-items:center;margin:18px 0}.pagination button{padding:9px 13px;border:0;border-radius:6px;background:var(--blue);color:white}.pagination button:disabled{opacity:.4}
+footer{text-align:center;background:var(--navy);color:white;padding:24px;margin-top:35px}footer a{color:white}.social{display:inline-block;background:#159c58;color:white;padding:11px 15px;border-radius:7px;text-decoration:none;margin:6px}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:20;padding:18px;overflow:auto}.modal.show{display:flex;align-items:center;justify-content:center}.modal-box{background:white;max-width:650px;width:100%;padding:22px;border-radius:12px;position:relative}.close{position:absolute;right:12px;top:10px;border:0;background:#eee;border-radius:50%;width:34px;height:34px;font-size:20px}
+@media(max-width:650px){.job-grid{grid-template-columns:1fr}.quick-links{gap:8px}.quick-links a{font-size:13px;padding:13px 3px}.hero h2{font-size:22px}}
+</style>
+</head>
+<body>
+<header><h1>📢 A to Z Job Updates</h1><p>Latest Government & Private Job Notifications</p></header>
+<nav><a href="#latest">Latest Updates</a><a href="#categories">Categories</a><a href="#saved">Saved Jobs</a><a href="#about">About</a><a href="#contact">Contact</a><a href="Admin.html">Admin Login</a></nav>
+<section class="hero"><h2>Find Your Dream Government Job</h2><p>Railway | Banking | SSC | UPSC | State Jobs | Results</p><input class="search" id="search" type="search" placeholder="Search job title, department, qualification..." aria-label="Search jobs"></section>
+<div class="quick-links">
+<a class="red" href="#latest" data-type="latest_jobs">Latest Jobs</a><a class="green" href="#latest" data-type="admit_cards">Admit Cards</a><a class="blue" href="#latest" data-type="results">Results</a>
+<a class="orange" href="#latest" data-type="answer_keys">Answer Keys</a><a class="purple" href="#latest" data-type="admissions">Admissions</a><a class="dark" href="#latest" data-type="syllabus">Syllabus</a>
+</div>
+<main class="container">
+<section id="categories"><h2 class="section-title">Job Categories</h2><div class="filters" id="sectorFilters">
+<button class="active" data-sector="All">All</button><button data-sector="Railway">Railway</button><button data-sector="Banking">Banking</button><button data-sector="SSC">SSC</button><button data-sector="UPSC">UPSC</button><button data-sector="State">State Jobs</button><button data-sector="Other">Other</button>
+</div></section>
+<section id="latest">
+<div class="toolbar"><h2 class="section-title" id="listHeading">Latest Updates</h2><select id="sort"><option value="new">Newest First</option><option value="old">Oldest First</option><option value="deadline">Last Date: Earliest</option></select></div>
+<div id="jobList" class="job-grid"><div class="notice">Loading latest updates...</div></div>
+<div class="pagination"><button id="prevPage" disabled>Previous</button><span id="pageInfo">Page 1</span><button id="nextPage" disabled>Next</button></div>
+</section>
+<section id="saved"><h2 class="section-title">⭐ Saved Jobs</h2><div id="savedList" class="job-grid"><p class="empty">You have not saved any jobs yet.</p></div></section>
+<section id="about"><h2 class="section-title">About Us</h2><p>A to Z Job Updates provides information about government and private job notifications. Always verify eligibility, dates and application details on the official recruitment website.</p></section>
+<section id="contact"><h2 class="section-title">Join Our Updates</h2><a class="social" id="whatsappLink" href="#" target="_blank" rel="noopener">Join WhatsApp Group</a><a class="social" id="instagramLink" href="#" target="_blank" rel="noopener">Follow Instagram</a></section>
+</main>
+<footer>© <span id="year"></span> A to Z Job Updates | All Rights Reserved</footer>
+<div class="modal" id="detailsModal" role="dialog" aria-modal="true"><div class="modal-box"><button class="close" id="closeModal" aria-label="Close">×</button><div id="modalContent"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="Config.js"></script>
+<script>
+(() => {
+ const cfg=window.APP_CONFIG||{};
+ const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+ const state={jobs:[],sector:"All",type:"all",page:1,pageSize:10};
+ const $=id=>document.getElementById(id);
+ const savedKey="atoz_saved_jobs_v2";
+ const saved=()=>{try{return JSON.parse(localStorage.getItem(savedKey)||"[]")}catch{return []}};
+ const esc=s=>String(s??"");
+ const dateText=v=>{if(!v)return "Not specified";const d=new Date(v+"T00:00:00");return isNaN(d)?"Not specified":d.toLocaleDateString("en-IN")};
+ function make(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+ function isSaved(id){return saved().includes(String(id))}
+ function saveToggle(job){let ids=saved(),id=String(job.id);ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];localStorage.setItem(savedKey,JSON.stringify(ids));render();renderSaved()}
+ function createCard(j){
+  const card=make("article","job"),tag=make("span","tag",j.job_type||"latest_jobs");card.append(tag);
+  card.append(make("h3","",j.title||"Untitled update"));
+  card.append(make("p","meta",(j.category||"Other")+" • "+(j.department||"Department not specified")));
+  if(j.qualification)card.append(make("p","", "Qualification: "+j.qualification));
+  if(j.vacancies)card.append(make("p","", "Vacancies: "+j.vacancies));
+  if(j.last_date)card.append(make("p","", "Last Date: "+dateText(j.last_date)));
+  if(j.description){let d=make("p","",j.description);card.append(d)}
+  const actions=make("div","job-actions");
+  const details=make("button","secondary","View Details");details.type="button";details.onclick=()=>showDetails(j);actions.append(details);
+  if(j.notification_url){const pdf=make("a","apply","Notification PDF");pdf.href=j.notification_url;pdf.target="_blank";pdf.rel="noopener";actions.append(pdf)}
+  if(j.apply_url){const a=make("a","apply","Apply Now");a.href=j.apply_url;a.target="_blank";a.rel="noopener";actions.append(a)}
+  const fav=make("button","secondary",isSaved(j.id)?"★ Saved":"☆ Save");fav.type="button";fav.onclick=()=>saveToggle(j);actions.append(fav);card.append(actions);return card;
+ }
+ function showDetails(j){
+  const box=$("modalContent");box.replaceChildren();box.append(make("h2","",j.title||"Job Details"));
+  const fields=[["Section",j.job_type],["Category",j.category],["Department",j.department],["Qualification",j.qualification],["Vacancies",j.vacancies],["Last Date",dateText(j.last_date)],["Description",j.description]];
+  fields.forEach(([k,v])=>{if(v!==null&&v!==undefined&&v!==""){box.append(make("h4","",k));box.append(make("p","",String(v)))}})
+  if(j.notification_url){const a=make("a","apply","Download Notification PDF");a.href=j.notification_url;a.target="_blank";a.rel="noopener";box.append(a)}
+  if(j.apply_url){const a=make("a","apply","Apply on Official Website");a.href=j.apply_url;a.target="_blank";a.rel="noopener";box.append(a)}
+  $("detailsModal").classList.add("show");
+ }
+ function filtered(){
+  const q=$("search").value.trim().toLowerCase();let rows=state.jobs.filter(j=>{
+   const sec=state.sector==="All"||String(j.category||"Other").toLowerCase()===state.sector.toLowerCase();
+   const typ=state.type==="all"||String(j.job_type||"latest_jobs")===state.type;
+   const hay=[j.title,j.department,j.qualification,j.description,j.category,j.job_type].join(" ").toLowerCase();
+   return sec&&typ&&hay.includes(q);
+  });
+  const sort=$("sort").value;if(sort==="old")rows.reverse();if(sort==="deadline")rows.sort((a,b)=>String(a.last_date||"9999").localeCompare(String(b.last_date||"9999")));return rows;
+ }
+ function render(){
+  const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/state.pageSize));state.page=Math.min(state.page,pages);
+  const start=(state.page-1)*state.pageSize,part=rows.slice(start,start+state.pageSize),list=$("jobList");list.replaceChildren();
+  if(!part.length)list.append(make("div","empty","No matching updates found. Please change your search or filters."));
+  else part.forEach(j=>list.append(createCard(j)));
+  $("pageInfo").textContent="Page "+state.page+" of "+pages;$("prevPage").disabled=state.page<=1;$("nextPage").disabled=state.page>=pages;
+ }
+ function renderSaved(){
+  const ids=saved(),list=$("savedList");list.replaceChildren();const rows=ids.map(id=>state.jobs.find(j=>String(j.id)===id)).filter(Boolean);
+  if(!rows.length){list.append(make("p","empty","You have not saved any jobs yet."));return}rows.forEach(j=>list.append(createCard(j)));
+ }
+ async function load(){
+  const {data,error}=await client.from("jobs").select("*").eq("status","published").order("created_at",{ascending:false});
+  const list=$("jobList");list.replaceChildren();
+  if(error){list.append(make("div","notice","Could not load updates: "+error.message));return}
+  state.jobs=data||[];render();renderSaved();
+ }
+ document.querySelectorAll(".quick-links a").forEach(a=>a.addEventListener("click",()=>{state.type=a.dataset.type;state.page=1;$("listHeading").textContent=a.textContent;render()}));
+ $("sectorFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-sector]");if(!b)return;state.sector=b.dataset.sector;state.page=1;document.querySelectorAll("#sectorFilters button").forEach(x=>x.classList.toggle("active",x===b));render()});
+ $("search").addEventListener("input",()=>{state.page=1;render()});$("sort").addEventListener("change",()=>{state.page=1;render()});
+ $("prevPage").onclick=()=>{state.page--;render()};$("nextPage").onclick=()=>{state.page++;render()};
+ $("closeModal").onclick=()=>$("detailsModal").classList.remove("show");$("detailsModal").addEventListener("click",e=>{if(e.target===$("detailsModal"))$("detailsModal").classList.remove("show")});
+ $("whatsappLink").href=cfg.WHATSAPP_URL||"#";$("instagramLink").href=cfg.INSTAGRAM_URL||"#";$("year").textContent=new Date().getFullYear();
+ load();
+})();
+</script>
+</body></html>
