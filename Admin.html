@@ -1,0 +1,799 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b55">
+<title>A to Z Job Updates | Admin Dashboard</title>
+
+<style>
+:root{
+ --navy:#102b55;
+ --blue:#174b87;
+ --accent:#287bd0;
+ --bg:#f2f5fa;
+ --white:#fff;
+ --text:#17233c;
+ --muted:#69758a;
+ --line:#e1e7f0;
+ --green:#16834e;
+ --red:#c93445;
+ --gold:#f3b72e;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+header{
+ background:linear-gradient(120deg,#102b55,#205b9a);
+ color:white;padding:22px 14px;
+}
+.header-inner{
+ max-width:1050px;margin:auto;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;flex-wrap:wrap;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:6px 0 0;color:#dbe8ff;font-size:13px}
+.header-links{display:flex;gap:8px;flex-wrap:wrap}
+.header-links a{
+ color:white;border:1px solid #ffffff60;
+ padding:9px 12px;border-radius:7px;
+ text-decoration:none;font-size:13px;
+}
+.container{max-width:1050px;margin:22px auto;padding:0 14px}
+.card{
+ background:white;border:1px solid var(--line);
+ border-radius:12px;padding:19px;margin-bottom:17px;
+ box-shadow:0 3px 14px #102b550b;
+}
+.card h2,.card h3{color:var(--navy);margin-top:0}
+label{display:block;font-size:13px;font-weight:bold;margin-top:12px}
+input,textarea,select{
+ width:100%;padding:12px;margin:6px 0 10px;
+ border:1px solid #ccd6e4;border-radius:7px;
+ background:white;color:var(--text);
+}
+input:focus,textarea:focus,select:focus{
+ outline:2px solid #287bd044;border-color:var(--accent);
+}
+textarea{min-height:115px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{
+ border:0;border-radius:7px;padding:11px 15px;
+ font-weight:bold;font-size:13px;margin:4px 3px 4px 0;
+}
+.primary{background:var(--blue);color:white}
+.success{background:var(--green);color:white}
+.danger{background:var(--red);color:white}
+.light{background:#eaf0f8;color:var(--blue)}
+.gold{background:var(--gold);color:#17233c}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.message{
+ padding:10px 0;color:var(--blue);
+ font-size:13px;overflow-wrap:anywhere;
+}
+.message.error{color:var(--red)}
+.message.success-text{color:var(--green)}
+.hidden{display:none!important}
+.stats{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:12px;margin-bottom:18px;
+}
+.stat{
+ background:white;padding:17px;border-radius:10px;
+ border:1px solid var(--line);text-align:center;
+}
+.stat strong{display:block;font-size:25px;color:var(--blue)}
+.stat span{font-size:12px;color:var(--muted)}
+.toolbar{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;flex-wrap:wrap;
+}
+.toolbar h3{margin:0}
+.jobrow{
+ border-bottom:1px solid var(--line);
+ padding:15px 0;
+}
+.jobrow:last-child{border:0}
+.jobrow strong{color:var(--blue);overflow-wrap:anywhere}
+.jobrow p{font-size:12px;color:var(--muted);margin:7px 0}
+.status{
+ display:inline-block;padding:4px 8px;border-radius:5px;
+ background:#e7f5ed;color:#16743c;font-size:11px;
+ font-weight:bold;
+}
+.status.draft{background:#fff0d8;color:#96600c}
+.login-card{max-width:480px;margin:55px auto}
+.note{
+ background:#f1f6ff;border-left:4px solid var(--accent);
+ padding:12px;border-radius:5px;font-size:12px;color:#40516d;
+}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.search{max-width:100%;margin-top:15px}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(max-width:600px){
+ .grid{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(3,1fr);gap:7px}
+ .stat{padding:12px 5px}
+ .stat strong{font-size:21px}
+ .stat span{font-size:10px}
+ .card{padding:14px}
+ header h1{font-size:21px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="header-inner">
+  <div>
+   <h1>🔐 A to Z Job Updates</h1>
+   <p>Professional Admin Control Panel</p>
+  </div>
+  <div class="header-links">
+   <a href="index.html">🌐 View Website</a>
+   <a href="#" id="logoutTop" class="hidden">Logout</a>
+  </div>
+ </div>
+</header>
+
+<main class="container">
+
+<!-- LOGIN -->
+
+<section class="card login-card" id="loginBox">
+ <h2>Admin Login</h2>
+ <p style="color:#68758a;font-size:13px">
+  Sign in using your authorized administrator account.
+ </p>
+
+ <form id="loginForm">
+  <label>Email Address</label>
+  <input id="email" type="email"
+   placeholder="Enter admin email"
+   autocomplete="username" required>
+
+  <label>Password</label>
+  <input id="password" type="password"
+   placeholder="Enter password"
+   autocomplete="current-password" required>
+
+  <button class="btn primary" id="loginBtn" type="submit">
+   Login to Dashboard
+  </button>
+ </form>
+
+ <p id="loginMessage" class="message"></p>
+</section>
+
+<!-- DASHBOARD -->
+
+<section id="dashboard" class="hidden">
+
+ <div class="stats">
+  <div class="stat">
+   <strong id="totalCount">0</strong>
+   <span>Total Updates</span>
+  </div>
+  <div class="stat">
+   <strong id="publishedCount">0</strong>
+   <span>Published</span>
+  </div>
+  <div class="stat">
+   <strong id="draftCount">0</strong>
+   <span>Drafts</span>
+  </div>
+ </div>
+
+ <!-- ADD / EDIT FORM -->
+
+ <section class="card">
+  <h2 id="formHeading">➕ Add New Update</h2>
+
+  <form id="jobForm">
+
+   <input type="hidden" id="recordId">
+
+   <label>Update Title *</label>
+   <input id="title" maxlength="250"
+    placeholder="Example: Railway Technician Recruitment 2026"
+    required>
+
+   <div class="grid">
+    <div>
+     <label>Department / Board</label>
+     <input id="department" placeholder="RRB, IBPS, SSC...">
+    </div>
+    <div>
+     <label>Job Category</label>
+     <select id="category">
+      <option value="Railway">Railway</option>
+      <option value="Banking">Banking</option>
+      <option value="SSC">SSC</option>
+      <option value="UPSC">UPSC</option>
+      <option value="State">State</option>
+      <option value="Other">Other</option>
+     </select>
+    </div>
+   </div>
+
+   <div class="grid">
+    <div>
+     <label>Website Section</label>
+     <select id="jobType">
+      <option value="latest_jobs">Latest Jobs</option>
+      <option value="admit_cards">Admit Cards</option>
+      <option value="results">Results</option>
+      <option value="answer_keys">Answer Keys</option>
+      <option value="admissions">Admissions</option>
+      <option value="syllabus">Syllabus</option>
+     </select>
+    </div>
+    <div>
+     <label>Publication Status</label>
+     <select id="status">
+      <option value="draft">Draft</option>
+      <option value="published">Published</option>
+     </select>
+    </div>
+   </div>
+
+   <div class="grid">
+    <div>
+     <label>Qualification</label>
+     <input id="qualification" placeholder="10th / 12th / Degree">
+    </div>
+    <div>
+     <label>Number of Vacancies</label>
+     <input id="vacancies" type="number" min="0" step="1">
+    </div>
+   </div>
+
+   <label>Last Date</label>
+   <input id="lastDate" type="date">
+
+   <label>Official Apply Link</label>
+   <input id="applyUrl" type="url" placeholder="https://...">
+
+   <label>Notification PDF URL</label>
+   <input id="notificationUrl" type="url" placeholder="https://...">
+
+   <label>Upload Notification PDF</label>
+   <input id="pdfFile" type="file" accept=".pdf,application/pdf">
+
+   <button type="button" class="btn light" id="uploadBtn">
+    📄 Upload PDF to Storage
+   </button>
+
+   <p id="pdfMessage" class="message"></p>
+
+   <label>Description / Important Details</label>
+   <textarea id="description"
+    placeholder="Eligibility, age limit, fees, exam dates, instructions..."></textarea>
+
+   <div class="note">
+    Save as Draft to keep an update private.
+    Select Published to display it on the public website.
+   </div>
+
+   <br>
+
+   <button type="submit" class="btn primary" id="saveBtn">
+    💾 Save Update
+   </button>
+
+   <button type="button" class="btn light" id="clearBtn">
+    Clear Form
+   </button>
+
+   <p id="formMessage" class="message"></p>
+
+  </form>
+ </section>
+
+ <!-- MANAGE JOBS -->
+
+ <section class="card">
+  <div class="toolbar">
+   <h2>📋 Manage Updates</h2>
+   <button class="btn light" id="refreshBtn">↻ Refresh</button>
+  </div>
+
+  <input class="search" id="adminSearch"
+   placeholder="Search by title, department, category or status...">
+
+  <div id="adminJobList">
+   <p class="empty">Loading updates...</p>
+  </div>
+
+  <button class="btn danger" id="logoutBtn">Logout</button>
+ </section>
+
+</section>
+
+</main>
+
+<footer>
+ © <span id="year"></span> A to Z Job Updates | Admin Panel
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="Config.js"></script>
+
+<script>
+(() => {
+"use strict";
+
+const cfg = window.APP_CONFIG || {};
+const $ = id => document.getElementById(id);
+
+let db = null;
+let allJobs = [];
+let busy = false;
+
+function message(id, text, type) {
+ const el = $(id);
+ el.textContent = text;
+ el.className = "message" + (type ? " " + type : "");
+}
+
+function make(tag, cls, text) {
+ const el = document.createElement(tag);
+ if(cls) el.className = cls;
+ if(text !== undefined) el.textContent = text;
+ return el;
+}
+
+function setBusy(value) {
+ busy = value;
+ $("saveBtn").disabled = value;
+ $("uploadBtn").disabled = value;
+ $("loginBtn").disabled = value;
+}
+
+function configReady() {
+ if(!window.supabase || !cfg.SUPABASE_URL ||
+    !cfg.SUPABASE_KEY ||
+    !cfg.SUPABASE_URL.startsWith("https://")) {
+  message("loginMessage",
+   "Supabase configuration missing. Check Config.js.",
+   "error"
+  );
+  return false;
+ }
+ return true;
+}
+
+async function checkAdmin() {
+ try {
+  const {data:{user},error:userError} = await db.auth.getUser();
+
+  if(userError || !user) {
+   $("loginBox").classList.remove("hidden");
+   $("dashboard").classList.add("hidden");
+   return false;
+  }
+
+  const {data,error} = await db
+   .from("admins")
+   .select("user_id")
+   .eq("user_id",user.id)
+   .maybeSingle();
+
+  if(error || !data) {
+   message("loginMessage",
+    error ? error.message : "This account is not an admin.",
+    "error"
+   );
+   await db.auth.signOut();
+   return false;
+  }
+
+  $("loginBox").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logoutTop").classList.remove("hidden");
+
+  await loadJobs();
+  return true;
+
+ } catch(error) {
+  message("loginMessage",error.message,"error");
+  return false;
+ }
+}
+
+async function login(event) {
+ event.preventDefault();
+ if(busy) return;
+ if(!configReady()) return;
+
+ setBusy(true);
+ message("loginMessage","Signing in...");
+
+ try {
+  const {error} = await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
+  });
+
+  if(error) {
+   message("loginMessage",error.message,"error");
+  } else {
+   await checkAdmin();
+  }
+
+ } catch(error) {
+  message("loginMessage",error.message,"error");
+ } finally {
+  setBusy(false);
+ }
+}
+
+function updateStats() {
+ $("totalCount").textContent = allJobs.length;
+ $("publishedCount").textContent =
+  allJobs.filter(j => j.status === "published").length;
+ $("draftCount").textContent =
+  allJobs.filter(j => j.status === "draft").length;
+}
+
+async function loadJobs() {
+ $("adminJobList").replaceChildren(
+  make("p","empty","Loading updates...")
+ );
+
+ try {
+  const {data,error} = await db
+   .from("jobs")
+   .select("*")
+   .order("created_at",{ascending:false});
+
+  if(error) {
+   $("adminJobList").replaceChildren(
+    make("p","message error",error.message)
+   );
+   return;
+  }
+
+  allJobs = data || [];
+  updateStats();
+  renderJobs();
+
+ } catch(error) {
+  $("adminJobList").replaceChildren(
+   make("p","message error",error.message)
+  );
+ }
+}
+
+function renderJobs() {
+ const root = $("adminJobList");
+ root.replaceChildren();
+
+ const q = $("adminSearch").value.trim().toLowerCase();
+
+ const rows = allJobs.filter(j =>
+  [
+   j.title,j.department,j.category,j.job_type,j.status
+  ].join(" ").toLowerCase().includes(q)
+ );
+
+ if(!rows.length) {
+  root.append(make("p","empty","No updates found."));
+  return;
+ }
+
+ rows.forEach(j => {
+  const row = make("div","jobrow");
+
+  row.append(make("strong","",j.title || "Untitled Update"));
+
+  const status = make("span",
+   "status " + (j.status === "draft" ? "draft" : ""),
+   j.status || "draft"
+  );
+
+  const info = make("p","",
+   (j.category || "Other") +
+   " | " + (j.job_type || "latest_jobs").replaceAll("_"," ") +
+   " | Last Date: " + (j.last_date || "Not specified")
+  );
+
+  row.append(status,info);
+
+  const edit = make("button","btn light","✏️ Edit");
+  edit.onclick = () => editJob(j);
+
+  const del = make("button","btn danger","🗑 Delete");
+  del.onclick = () => deleteJob(j.id);
+
+  const toggle = make("button","btn gold",
+   j.status === "published" ? "Move to Draft" : "Publish"
+  );
+  toggle.onclick = () => toggleStatus(j);
+
+  row.append(edit,toggle,del);
+  root.append(row);
+ });
+}
+
+function clearForm() {
+ $("jobForm").reset();
+ $("recordId").value = "";
+ $("category").value = "Other";
+ $("jobType").value = "latest_jobs";
+ $("status").value = "draft";
+ $("pdfFile").value = "";
+
+ $("formHeading").textContent = "➕ Add New Update";
+ message("formMessage","");
+ message("pdfMessage","");
+}
+
+function editJob(j) {
+ $("recordId").value = j.id;
+ $("title").value = j.title || "";
+ $("department").value = j.department || "";
+ $("category").value = j.category || "Other";
+ $("jobType").value = j.job_type || "latest_jobs";
+ $("qualification").value = j.qualification || "";
+ $("vacancies").value = j.vacancies ?? "";
+ $("lastDate").value = j.last_date || "";
+ $("applyUrl").value = j.apply_url || "";
+ $("notificationUrl").value = j.notification_url || "";
+ $("description").value = j.description || "";
+ $("status").value = j.status || "draft";
+
+ $("pdfFile").value = "";
+ $("formHeading").textContent = "✏️ Edit Update";
+ message("formMessage","Editing: " + (j.title || ""));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function validHttpUrl(value) {
+ if(!value) return true;
+ try {
+  const url = new URL(value);
+  return url.protocol === "https:" || url.protocol === "http:";
+ } catch {
+  return false;
+ }
+}
+
+async function saveJob(event) {
+ event.preventDefault();
+ if(busy) return;
+
+ const title = $("title").value.trim();
+
+ if(!title) {
+  message("formMessage","Please enter the update title.","error");
+  return;
+ }
+
+ const vacanciesText = $("vacancies").value.trim();
+
+ if(vacanciesText && (!Number.isSafeInteger(Number(vacanciesText)) || Number(vacanciesText) < 0)) {
+  message("formMessage","Enter a valid number of vacancies.","error");
+  return;
+ }
+
+ const applyUrl = $("applyUrl").value.trim();
+ const notificationUrl = $("notificationUrl").value.trim();
+
+ if(!validHttpUrl(applyUrl) || !validHttpUrl(notificationUrl)) {
+  message("formMessage","Enter valid HTTP or HTTPS links.","error");
+  return;
+ }
+
+ const payload = {
+  title,
+  department:$("department").value.trim(),
+  category:$("category").value,
+  job_type:$("jobType").value,
+  qualification:$("qualification").value.trim(),
+  vacancies:vacanciesText ? Number(vacanciesText) : null,
+  last_date:$("lastDate").value || null,
+  apply_url:applyUrl || null,
+  notification_url:notificationUrl || null,
+  description:$("description").value.trim(),
+  status:$("status").value
+ };
+
+ const id = $("recordId").value;
+
+ setBusy(true);
+ message("formMessage","Saving update...");
+
+ try {
+  const result = id
+   ? await db.from("jobs").update(payload).eq("id",id)
+   : await db.from("jobs").insert(payload);
+
+  if(result.error) {
+   message("formMessage","Save failed: " + result.error.message,"error");
+   return;
+  }
+
+  message("formMessage","Update saved successfully.","success-text");
+  clearForm();
+  message("formMessage","Update saved successfully.","success-text");
+  await loadJobs();
+
+ } catch(error) {
+  message("formMessage",error.message,"error");
+ } finally {
+  setBusy(false);
+ }
+}
+
+async function deleteJob(id) {
+ const job = allJobs.find(j => String(j.id) === String(id));
+
+ if(!confirm(
+  "Permanently delete this update?\n\n" +
+  (job ? job.title : "")
+ )) return;
+
+ try {
+  const {error} = await db.from("jobs").delete().eq("id",id);
+
+  if(error) {
+   alert("Delete failed: " + error.message);
+   return;
+  }
+
+  alert("Update deleted successfully.");
+  await loadJobs();
+
+ } catch(error) {
+  alert(error.message);
+ }
+}
+
+async function toggleStatus(j) {
+ const newStatus =
+  j.status === "published" ? "draft" : "published";
+
+ if(!confirm(
+  "Change status of this update to " + newStatus + "?"
+ )) return;
+
+ try {
+  const {error} = await db
+   .from("jobs")
+   .update({status:newStatus})
+   .eq("id",j.id);
+
+  if(error) {
+   alert("Status update failed: " + error.message);
+   return;
+  }
+
+  await loadJobs();
+
+ } catch(error) {
+  alert(error.message);
+ }
+}
+
+async function uploadPDF() {
+ if(busy) return;
+
+ const file = $("pdfFile").files[0];
+
+ if(!file) {
+  message("pdfMessage","Please choose a PDF file.","error");
+  return;
+ }
+
+ if(file.type !== "application/pdf" ||
+    !file.name.toLowerCase().endsWith(".pdf")) {
+  message("pdfMessage","Only PDF files are allowed.","error");
+  return;
+ }
+
+ if(file.size > 15 * 1024 * 1024) {
+  message("pdfMessage","PDF must be smaller than 15 MB.","error");
+  return;
+ }
+
+ setBusy(true);
+ message("pdfMessage","Uploading PDF...");
+
+ try {
+  const bucket = cfg.STORAGE_BUCKET || "job-notifications";
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+
+  const path =
+   Date.now() + "-" +
+   Math.random().toString(36).slice(2) + "-" +
+   safeName;
+
+  const {data,error} = await db.storage
+   .from(bucket)
+   .upload(path,file,{
+    contentType:"application/pdf",
+    upsert:false
+   });
+
+  if(error) {
+   message("pdfMessage","Upload failed: " + error.message,"error");
+   return;
+  }
+
+  const {data:urlData} = db.storage
+   .from(bucket)
+   .getPublicUrl(data.path);
+
+  if(!urlData || !urlData.publicUrl) {
+   message("pdfMessage",
+    "Upload completed, but public URL could not be obtained.",
+    "error"
+   );
+   return;
+  }
+
+  $("notificationUrl").value = urlData.publicUrl;
+
+  message("pdfMessage",
+   "PDF uploaded successfully. URL added. Now click Save Update.",
+   "success-text"
+  );
+
+ } catch(error) {
+  message("pdfMessage",error.message,"error");
+ } finally {
+  setBusy(false);
+ }
+}
+
+$("loginForm").addEventListener("submit",login);
+$("jobForm").addEventListener("submit",saveJob);
+$("clearBtn").onclick = clearForm;
+$("uploadBtn").onclick = uploadPDF;
+$("refreshBtn").onclick = loadJobs;
+$("adminSearch").addEventListener("input",renderJobs);
+
+async function logout() {
+ if(!db) return;
+ await db.auth.signOut();
+ location.reload();
+}
+
+$("logoutBtn").onclick = logout;
+$("logoutTop").onclick = e => {
+ e.preventDefault();
+ logout();
+};
+
+$("year").textContent = new Date().getFullYear();
+
+if(configReady()) {
+ db = window.supabase.createClient(
+  cfg.SUPABASE_URL,
+  cfg.SUPABASE_KEY
+ );
+
+ db.auth.getSession().then(({data,error}) => {
+  if(error) {
+   message("loginMessage",error.message,"error");
+   return;
+  }
+  if(data.session) checkAdmin();
+ });
+}
+
+})();
+</script>
+
+</body>
+  </html>
+  
