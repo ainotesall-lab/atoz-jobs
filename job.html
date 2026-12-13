@@ -41,14 +41,34 @@ document.querySelector('meta[name="twitter:description"]').setAttribute("content
 document.getElementById("canonicalLink").href=pageUrl;
 const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://ainotesall-lab.github.io/atoz-jobs/"},{"@type":"ListItem","position":2,"name":j.title,"item":pageUrl}]};
 const structured=[breadcrumb];
-if(j.department && (j.description||j.short_description) && j.created_at){
+// JobPosting schema is added only for actual, current job vacancies with a supplied location.
+const isJobVacancy=(j.job_type||"latest_jobs")==="latest_jobs";
+const locationText=plain(j.job_location||"");
+const isRemote=/^(remote|work from home|work-from-home|wfh)$/i.test(locationText);
+const lastDate=j.last_date?new Date(String(j.last_date).slice(0,10)+"T23:59:59"):null;
+const notExpired=!lastDate||(!isNaN(lastDate.getTime())&&lastDate.getTime()>=Date.now());
+if(isJobVacancy && j.department && (j.description||j.short_description) && j.created_at && locationText && notExpired){
   const posting={"@context":"https://schema.org","@type":"JobPosting","title":plain(j.title),"description":plain([j.short_description,j.description,j.qualification&&("Qualification: "+j.qualification),j.salary&&("Salary: "+j.salary)].filter(Boolean).join("\n\n")),"datePosted":String(j.created_at).slice(0,10),"hiringOrganization":{"@type":"Organization","name":plain(j.department)}};
+  if(isRemote){
+    posting.jobLocationType="TELECOMMUTE";
+    posting.applicantLocationRequirements={"@type":"Country","name":"India"};
+  }else{
+    const parts=locationText.split(",").map(x=>x.trim()).filter(Boolean);
+    const address={"@type":"PostalAddress","addressLocality":parts[0]||locationText,"addressCountry":"IN"};
+    if(parts.length>1)address.addressRegion=parts[1];
+    if(parts.length>2)address.addressCountry=parts[2];
+    posting.jobLocation={"@type":"Place","address":address};
+  }
+  if(j.employment_type)posting.employmentType=j.employment_type;
+  if(j.base_salary!==null&&j.base_salary!==undefined&&j.base_salary!==""&&Number.isFinite(Number(j.base_salary))&&Number(j.base_salary)>0){
+    posting.baseSalary={"@type":"MonetaryAmount","currency":"INR","value":{"@type":"QuantitativeValue","value":Number(j.base_salary),"unitText":"MONTH"}};
+  }
   if(j.last_date)posting.validThrough=String(j.last_date).slice(0,10)+"T23:59:59";
   if(j.apply_url)posting.directApply=true;
   structured.push(posting);
 }
 let ld=document.getElementById("dynamicStructuredData");if(!ld){ld=document.createElement("script");ld.type="application/ld+json";ld.id="dynamicStructuredData";document.head.appendChild(ld)}ld.textContent=JSON.stringify(structured);
-const rows=[["Organization / Department",j.department],["Post / Update Category",j.category],["Qualification",j.qualification],["Total Vacancies",j.vacancies],["Age Limit",j.age_limit],["Application Fee",j.application_fee],["Last Date",date(j.last_date)],["Exam Date",j.exam_date],["Result Date",j.result_date],["Salary",j.salary]];
+const rows=[["Organization / Department",j.department],["Post / Update Category",j.category],["Qualification",j.qualification],["Total Vacancies",j.vacancies],["Age Limit",j.age_limit],["Application Fee",j.application_fee],["Last Date",date(j.last_date)],["Exam Date",j.exam_date],["Result Date",j.result_date],["Salary",j.salary],["Job Location",j.job_location],["Employment Type",j.employment_type],["Base Salary (₹ per month)",j.base_salary?("₹ "+Number(j.base_salary).toLocaleString("en-IN")):""]];
 const shareUrl=location.href;
 root.innerHTML=`<span class="tag">${esc((j.job_type||"latest_jobs").replaceAll("_"," ").toUpperCase())}</span><h1>${esc(j.title)}</h1><p class="sub">Published: ${esc(date((j.created_at||"").slice(0,10)))}</p>
 <table class="table">${rows.filter(x=>x[1]!==null&&x[1]!==undefined&&x[1]!=="").map(x=>`<tr><th>${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join("")}</table>
