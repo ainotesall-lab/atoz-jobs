@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ainotesall-lab.github.io/atoz-jobs/sitemap.xml
