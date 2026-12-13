@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,7 +13,10 @@
 header{background:var(--navy);color:#fff;padding:20px 14px;text-align:center}header h1{margin:0;font-size:clamp(22px,5vw,32px)}header p{margin:7px 0 0;color:#e4edff}
 nav{background:#174b87;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:11px}nav a{color:#fff;text-decoration:none;font-weight:bold;padding:8px 10px;border-radius:6px}nav a:hover{background:#ffffff22}
 .hero{background:linear-gradient(120deg,#174b87,#287bd0);color:#fff;text-align:center;padding:28px 14px}.hero h2{margin:0 0 8px;font-size:26px}.hero p{margin:0 0 16px}
-.search{width:min(94%,560px);padding:14px;border:0;border-radius:8px;font-size:16px;outline:0}
+.search{width:100%;min-width:0;padding:14px;border:0;border-radius:8px;font-size:16px;outline:0}
+.search-wrap{display:flex;gap:8px;justify-content:center;max-width:560px;margin:auto;padding:0 5px}
+.search-btn{padding:12px 18px;border:0;border-radius:8px;background:#102b55;color:white;font-weight:bold;font-size:15px;cursor:pointer;white-space:nowrap}
+.search-btn:hover{background:#0b2042}
 .container{max-width:1120px;margin:20px auto;padding:0 14px}.quick-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px auto;max-width:1120px;padding:0 14px}
 .quick-links a{color:white;text-align:center;padding:15px 5px;border-radius:8px;font-weight:bold;text-decoration:none;box-shadow:0 2px 7px #00000012}
 .red{background:#c93445}.green{background:#198754}.blue{background:#0d6efd}.orange{background:#e87916}.purple{background:#7044bd}.dark{background:#343a40}
@@ -24,12 +28,20 @@ h2.section-title{font-size:21px;margin:24px 0 12px}
 footer{text-align:center;background:var(--navy);color:white;padding:24px;margin-top:35px}footer a{color:white}.social{display:inline-block;background:#159c58;color:white;padding:11px 15px;border-radius:7px;text-decoration:none;margin:6px}
 .modal{display:none;position:fixed;inset:0;background:#0009;z-index:20;padding:18px;overflow:auto}.modal.show{display:flex;align-items:center;justify-content:center}.modal-box{background:white;max-width:650px;width:100%;padding:22px;border-radius:12px;position:relative}.close{position:absolute;right:12px;top:10px;border:0;background:#eee;border-radius:50%;width:34px;height:34px;font-size:20px}
 @media(max-width:650px){.job-grid{grid-template-columns:1fr}.quick-links{gap:8px}.quick-links a{font-size:13px;padding:13px 3px}.hero h2{font-size:22px}}
+@media(max-width:380px){.search-wrap{gap:5px}.search-btn{padding:12px 11px}}
 </style>
 </head>
 <body>
 <header><h1>📢 A to Z Job Updates</h1><p>Latest Government & Private Job Notifications</p></header>
 <nav><a href="#latest">Latest Updates</a><a href="#categories">Categories</a><a href="#saved">Saved Jobs</a><a href="#about">About</a><a href="#contact">Contact</a><a href="Admin.html">Admin Login</a></nav>
-<section class="hero"><h2>Find Your Dream Government Job</h2><p>Railway | Banking | SSC | UPSC | State Jobs | Results</p><input class="search" id="search" type="search" placeholder="Search job title, department, qualification..." aria-label="Search jobs"></section>
+<section class="hero">
+<h2>Find Your Dream Government Job</h2>
+<p>Railway | Banking | SSC | UPSC | State Jobs | Results</p>
+<div class="search-wrap">
+<input class="search" id="search" type="search" placeholder="Search job title, department, qualification..." aria-label="Search jobs">
+<button class="search-btn" id="searchBtn" type="button">Search</button>
+</div>
+</section>
 <div class="quick-links">
 <a class="red" href="#latest" data-type="latest_jobs">Latest Jobs</a><a class="green" href="#latest" data-type="admit_cards">Admit Cards</a><a class="blue" href="#latest" data-type="results">Results</a>
 <a class="orange" href="#latest" data-type="answer_keys">Answer Keys</a><a class="purple" href="#latest" data-type="admissions">Admissions</a><a class="dark" href="#latest" data-type="syllabus">Syllabus</a>
@@ -81,6 +93,63 @@ footer{text-align:center;background:var(--navy);color:white;padding:24px;margin-
   const box=$("modalContent");box.replaceChildren();box.append(make("h2","",j.title||"Job Details"));
   const fields=[["Section",j.job_type],["Category",j.category],["Department",j.department],["Qualification",j.qualification],["Vacancies",j.vacancies],["Last Date",dateText(j.last_date)],["Description",j.description]];
   fields.forEach(([k,v])=>{if(v!==null&&v!==undefined&&v!==""){box.append(make("h4","",k));box.append(make("p","",String(v)))}})
+  if(j.notification_url){const a=make("a","apply","Download Notification PDF");a.href=j.notification_url;a.target="_blank";a.rel="noopener";box.append(a)}
+  if(j.apply_url){const a=make("a","apply","Apply on Official Website");a.href=j.apply_url;a.target="_blank";a.rel="noopener";box.append(a)}
+  $("detailsModal").classList.add("show");
+ }
+ function filtered(){
+  const q=$("search").value.trim().toLowerCase();let rows=state.jobs.filter(j=>{
+   const sec=state.sector==="All"||String(j.category||"Other").toLowerCase()===state.sector.toLowerCase();
+   const typ=state.type==="all"||String(j.job_type||"latest_jobs")===state.type;
+   const hay=[j.title,j.department,j.qualification,j.description,j.category,j.job_type].join(" ").toLowerCase();
+   return sec&&typ&&hay.includes(q);
+  });
+  const sort=$("sort").value;if(sort==="old")rows.reverse();if(sort==="deadline")rows.sort((a,b)=>String(a.last_date||"9999").localeCompare(String(b.last_date||"9999")));return rows;
+ }
+ function render(){
+  const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/state.pageSize));state.page=Math.min(state.page,pages);
+  const start=(state.page-1)*state.pageSize,part=rows.slice(start,start+state.pageSize),list=$("jobList");list.replaceChildren();
+  if(!part.length)list.append(make("div","empty","No matching updates found. Please change your search or filters."));
+  else part.forEach(j=>list.append(createCard(j)));
+  $("pageInfo").textContent="Page "+state.page+" of "+pages;$("prevPage").disabled=state.page<=1;$("nextPage").disabled=state.page>=pages;
+ }
+ function renderSaved(){
+  const ids=saved(),list=$("savedList");list.replaceChildren();const rows=ids.map(id=>state.jobs.find(j=>String(j.id)===id)).filter(Boolean);
+  if(!rows.length){list.append(make("p","empty","You have not saved any jobs yet."));return}rows.forEach(j=>list.append(createCard(j)));
+ }
+ async function load(){
+  const {data,error}=await client.from("jobs").select("*").eq("status","published").order("created_at",{ascending:false});
+  const list=$("jobList");list.replaceChildren();
+  if(error){list.append(make("div","notice","Could not load updates: "+error.message));return}
+  state.jobs=data||[];render();renderSaved();
+ }
+ document.querySelectorAll(".quick-links a").forEach(a=>a.addEventListener("click",()=>{state.type=a.dataset.type;state.page=1;$("listHeading").textContent=a.textContent;render()}));
+ $("sectorFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-sector]");if(!b)return;state.sector=b.dataset.sector;state.page=1;document.querySelectorAll("#sectorFilters button").forEach(x=>x.classList.toggle("active",x===b));render()});
+ $("search").addEventListener("input",()=>{state.page=1;render()});
+
+ $("searchBtn").addEventListener("click",()=>{
+  state.page=1;
+  render();
+  $("latest").scrollIntoView({behavior:"smooth"});
+ });
+
+ $("search").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+   state.page=1;
+   render();
+   $("latest").scrollIntoView({behavior:"smooth"});
+  }
+ });
+
+ $("sort").addEventListener("change",()=>{state.page=1;render()});
+ $("prevPage").onclick=()=>{state.page--;render()};$("nextPage").onclick=()=>{state.page++;render()};
+ $("closeModal").onclick=()=>$("detailsModal").classList.remove("show");$("detailsModal").addEventListener("click",e=>{if(e.target===$("detailsModal"))$("detailsModal").classList.remove("show")});
+ $("whatsappLink").href=cfg.WHATSAPP_URL||"#";$("instagramLink").href=cfg.INSTAGRAM_URL||"#";$("year").textContent=new Date().getFullYear();
+ load();
+})();
+</script>
+</body></html>
+if(v!==null&&v!==undefined&&v!==""){box.append(make("h4","",k));box.append(make("p","",String(v)))}})
   if(j.notification_url){const a=make("a","apply","Download Notification PDF");a.href=j.notification_url;a.target="_blank";a.rel="noopener";box.append(a)}
   if(j.apply_url){const a=make("a","apply","Apply on Official Website");a.href=j.apply_url;a.target="_blank";a.rel="noopener";box.append(a)}
   $("detailsModal").classList.add("show");
