@@ -16,7 +16,9 @@ h3{color:#a9c5ff;margin-top:0}
 input,select{width:100%;padding:12px;margin:7px 0 12px;border-radius:8px;border:1px solid #394866;background:#0c1428;color:white}
 button{padding:10px 14px;border:0;border-radius:8px;background:#3478f6;color:white;font-weight:bold;margin:4px;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
-.green{background:#16875b}.red{background:#b83d4c}.secondary{background:#34415d}
+.green{background:#16875b}
+.red{background:#b83d4c}
+.secondary{background:#34415d}
 .hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat,.agent{background:#0d1730;padding:14px;border-radius:9px;border:1px solid #293653;margin-bottom:8px}
@@ -60,15 +62,24 @@ a{color:#8db5ff}
 
  <div class="card">
   <h3>AI Operations Dashboard</h3>
-  <p class="muted">A to Z Job Updates — AI Team Control Room</p>
+  <p class="muted">A to Z Job Updates — NEXORA AI Team</p>
 
   <button id="refresh">Refresh Dashboard</button>
 
-  <button id="runHunter" class="green">
-   🚀 Run Job Hunter AI
-  </button>
+  <hr>
 
+  <h3>🚀 Job Hunter</h3>
+  <p class="muted">Official source websites scan</p>
+  <button id="runHunter" class="green">Run Job Hunter</button>
   <p id="hunterMsg" class="msg"></p>
+
+  <hr>
+
+  <h3>📄 PDF Reader</h3>
+  <p class="muted">Extract text from discovered notification PDFs</p>
+  <button id="runPdf" class="green">Run PDF Reader</button>
+  <p id="pdfMsg" class="msg"></p>
+
   <p id="mainMsg" class="msg"></p>
  </div>
 
@@ -81,29 +92,26 @@ a{color:#8db5ff}
 
  <div class="card">
   <h3>🤖 AI Agent Team</h3>
-
-  <div class="agent"><b>1. Job Hunter AI</b><span class="status">Deployed — Manual scan available</span></div>
-  <div class="agent"><b>2. PDF Reader AI</b><span class="status">Setup Pending</span></div>
-  <div class="agent"><b>3. Eligibility AI</b><span class="status">Setup Pending</span></div>
-  <div class="agent"><b>4. Fact Checker AI</b><span class="status">Setup Pending</span></div>
-  <div class="agent"><b>5. Website Manager AI</b><span class="status">Setup Pending</span></div>
-  <div class="agent"><b>6. Social Media AI</b><span class="status">Setup Pending</span></div>
-  <div class="agent"><b>7. AI Manager</b><span class="status">Dashboard coordination</span></div>
-
+  <div class="agent"><b>1. Job Hunter AI</b><span class="status"> — Deployed</span></div>
+  <div class="agent"><b>2. PDF Reader AI</b><span class="status"> — Deployed</span></div>
+  <div class="agent"><b>3. Eligibility AI</b><span class="status"> — Planned</span></div>
+  <div class="agent"><b>4. Fact Checker AI</b><span class="status"> — Planned</span></div>
+  <div class="agent"><b>5. Website Manager AI</b><span class="status"> — Planned</span></div>
+  <div class="agent"><b>6. Social Media AI</b><span class="status"> — Planned</span></div>
+  <div class="agent"><b>7. AI Manager</b><span class="status"> — Dashboard coordination</span></div>
   <p class="muted">
-   Job Hunter ప్రస్తుతం Official Sourcesలోని ఉద్యోగ సంబంధిత లింకులను వెతుకుతుంది.
-   మిగతా AI Agents ఇంకా కనెక్ట్ చేయాల్సి ఉంది.
+   Job Hunter official sourcesలో links వెతుకుతుంది.
+   PDF Reader గుర్తించిన PDFలను చదువుతుంది.
+   మిగతా Agents ఇంకా అభివృద్ధి చేయాల్సి ఉంది.
   </p>
  </div>
 
  <div class="card">
   <h3>📥 Approval Queue</h3>
-  <p class="muted">ఇక్కడ వచ్చిన పనులను పరిశీలించి Approve లేదా Reject చేయవచ్చు.</p>
+  <p class="muted">Tasks ను పరిశీలించి Approve లేదా Reject చేయవచ్చు.</p>
   <div class="tablewrap">
    <table>
-    <thead>
-     <tr><th>Task</th><th>Status</th><th>Action</th></tr>
-    </thead>
+    <thead><tr><th>Task</th><th>Status</th><th>Action</th></tr></thead>
     <tbody id="approvalList">
      <tr><td colspan="3">Loading...</td></tr>
     </tbody>
@@ -127,14 +135,11 @@ a{color:#8db5ff}
 
  <div class="card">
   <h3>🌐 Official Job Sources</h3>
-
   <form id="sourceForm">
    <label>Source Name</label>
    <input id="sourceName" required placeholder="Example: RRB Official Website">
-
    <label>Official Website URL</label>
    <input id="sourceUrl" type="url" required placeholder="https://...">
-
    <label>Sector</label>
    <select id="sourceSector">
     <option>Railway</option>
@@ -144,10 +149,8 @@ a{color:#8db5ff}
     <option>State Jobs</option>
     <option>Other</option>
    </select>
-
    <button id="sourceBtn" type="submit">Add Source</button>
   </form>
-
   <p id="sourceMsg" class="msg"></p>
   <div id="sourceList" class="muted">Loading sources...</div>
  </div>
@@ -156,9 +159,7 @@ a{color:#8db5ff}
   <h3>📜 AI Activity Logs</h3>
   <div class="tablewrap">
    <table>
-    <thead>
-     <tr><th>Agent</th><th>Action</th><th>Date</th></tr>
-    </thead>
+    <thead><tr><th>Agent</th><th>Action</th><th>Date</th></tr></thead>
     <tbody id="activityList">
      <tr><td colspan="3">Loading...</td></tr>
     </tbody>
@@ -195,11 +196,8 @@ function msg(id,text,error=false){
 
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
  })[c]);
 }
 
@@ -211,12 +209,10 @@ function date(v){
 
 async function verifyAdmin(){
  const {data:{user},error}=await db.auth.getUser();
-
  if(error)throw error;
  if(!user)throw new Error("Please login first.");
 
- const result=await db
-  .from("admins")
+ const result=await db.from("admins")
   .select("user_id")
   .eq("user_id",user.id)
   .maybeSingle();
@@ -228,13 +224,10 @@ async function verifyAdmin(){
 async function showDashboard(){
  try{
   await verifyAdmin();
-
   $("loginBox").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("logoutTop").classList.remove("hidden");
-
   await loadDashboard();
-
  }catch(e){
   msg("loginMsg",e.message,true);
   await db.auth.signOut();
@@ -242,30 +235,18 @@ async function showDashboard(){
 }
 
 async function loadDashboard(){
-
  if(busy)return;
  busy=true;
-
  msg("mainMsg","Loading dashboard...");
 
  try{
-
   const [tr,sr,lr]=await Promise.all([
-
-   db.from("ai_job_tasks")
-    .select("*")
-    .order("created_at",{ascending:false})
-    .limit(100),
-
-   db.from("ai_job_sources")
-    .select("*")
+   db.from("ai_job_tasks").select("*")
+    .order("created_at",{ascending:false}).limit(100),
+   db.from("ai_job_sources").select("*")
     .order("created_at",{ascending:false}),
-
-   db.from("ai_activity_logs")
-    .select("*")
-    .order("created_at",{ascending:false})
-    .limit(30)
-
+   db.from("ai_activity_logs").select("*")
+    .order("created_at",{ascending:false}).limit(30)
   ]);
 
   if(tr.error)throw tr.error;
@@ -277,13 +258,10 @@ async function loadDashboard(){
   const logs=lr.data||[];
 
   $("totalTasks").textContent=tasks.length;
-
   $("pendingTasks").textContent=
    tasks.filter(x=>x.status==="pending").length;
-
   $("approvalTasks").textContent=
    tasks.filter(x=>x.status==="needs_approval").length;
-
   $("publishedTasks").textContent=
    tasks.filter(x=>x.status==="published").length;
 
@@ -293,20 +271,14 @@ async function loadDashboard(){
   renderLogs(logs);
 
   msg("mainMsg","Dashboard refreshed successfully.");
-
  }catch(e){
-
   msg("mainMsg","Dashboard Error: "+e.message,true);
-
  }finally{
-
   busy=false;
-
  }
 }
 
 function renderTasks(tasks){
-
  $("taskList").innerHTML=tasks.length
  ?tasks.map(t=>`
   <tr>
@@ -314,78 +286,270 @@ function renderTasks(tasks){
    <td>${esc(t.task_type||"-")}</td>
    <td>${esc(t.status||"-")}</td>
    <td>${esc(date(t.created_at))}</td>
-  </tr>
- `).join("")
+  </tr>`).join("")
  :'<tr><td colspan="4">No AI tasks yet.</td></tr>';
-
 }
 
 function renderApprovals(tasks){
-
- const items=tasks.filter(
-  t=>t.status==="needs_approval"
- );
+ const items=tasks.filter(t=>t.status==="needs_approval");
 
  $("approvalList").innerHTML=items.length
  ?items.map(t=>`
   <tr>
    <td>
     <b>${esc(t.title||"Untitled")}</b>
-    <br>${esc(t.notification_url||t.source_url||"")}
+    <br><a href="${esc(t.notification_url||t.source_url||"#")}"
+     target="_blank" rel="noopener">Open Notification</a>
    </td>
    <td>${esc(t.status)}</td>
    <td>
-    <button class="green"
-     data-action="approve"
+    <button class="green" data-action="approve"
      data-id="${esc(t.id)}">Approve</button>
-
-    <button class="red"
-     data-action="reject"
+    <button class="red" data-action="reject"
      data-id="${esc(t.id)}">Reject</button>
    </td>
-  </tr>
- `).join("")
+  </tr>`).join("")
  :'<tr><td colspan="3">No tasks waiting for approval.</td></tr>';
-
 }
 
 function renderSources(sources){
-
  $("sourceList").innerHTML=sources.length
  ?sources.map(s=>`
   <div class="agent">
-   <b>${esc(s.name)}</b>
-   <br>
-   <a href="${esc(s.source_url)}"
-    target="_blank" rel="noopener">Open Official Website</a>
-
+   <b>${esc(s.name)}</b><br>
+   <a href="${esc(s.source_url)}" target="_blank" rel="noopener">
+    Open Official Website
+   </a>
    <p class="muted">
     Sector: ${esc(s.sector||"Other")}
     | ${s.is_active?"Active":"Inactive"}
    </p>
-
    <button class="secondary"
     data-action="toggle-source"
     data-id="${esc(s.id)}"
     data-active="${s.is_active}">
     ${s.is_active?"Deactivate":"Activate"}
    </button>
-  </div>
- `).join("")
+  </div>`).join("")
  :"No sources added yet.";
-
 }
 
 function renderLogs(logs){
-
  $("activityList").innerHTML=logs.length
  ?logs.map(x=>`
   <tr>
    <td>${esc(x.agent_name||"-")}</td>
    <td>${esc(x.action||"-")}</td>
    <td>${esc(date(x.created_at))}</td>
-  </tr>
- `).join("")
+  </tr>`).join("")
+ :'<tr><td colspan="3">No activity logs yet.</td></tr>';
+}
+
+async function addSource(e){
+ e.preventDefault();
+
+ const name=$("sourceName").value.trim();
+ const url=$("sourceUrl").value.trim();
+
+ if(!/^https:\/\//i.test(url)){
+  msg("sourceMsg","Please enter a valid HTTPS URL.",true);
+  return;
+ }
+
+ $("sourceBtn").disabled=true;
+
+ try{
+  const {error}=await db.from("ai_job_sources").insert({
+   name,
+   source_url:url,
+   sector:$("sourceSector").value,
+   is_active:true,
+   monitoring_enabled:true
+  });
+
+  if(error)throw error;
+
+  $("sourceForm").reset();
+  msg("sourceMsg","Official source added successfully.");
+  await loadDashboard();
+ }catch(e){
+  msg("sourceMsg",e.message,true);
+ }finally{
+  $("sourceBtn").disabled=false;
+ }
+}
+
+async function updateTask(id,status){
+ const question=status==="approved"
+  ?"Approve this task?"
+  :"Reject this task?";
+
+ if(!confirm(question))return;
+
+ try{
+  const {error}=await db.from("ai_job_tasks")
+   .update({
+    status,
+    updated_at:new Date().toISOString()
+   }).eq("id",id);
+
+  if(error)throw error;
+
+  msg("mainMsg","Task status updated: "+status);
+  await loadDashboard();
+ }catch(e){
+  msg("mainMsg",e.message,true);
+ }
+}
+
+async function toggleSource(id,active){
+ try{
+  const {error}=await db.from("ai_job_sources")
+   .update({is_active:!active}).eq("id",id);
+
+  if(error)throw error;
+  await loadDashboard();
+ }catch(e){
+  msg("mainMsg",e.message,true);
+ }
+}
+
+/* JOB HUNTER */
+
+async function runHunter(){
+ const btn=$("runHunter");
+ if(!confirm("Start Job Hunter scan now?"))return;
+
+ btn.disabled=true;
+ msg("hunterMsg","Scanning official sources...");
+
+ try{
+  const {data,error}=await db.functions.invoke(
+   "dynamic-processor",{body:{}}
+  );
+
+  if(error)throw error;
+
+  msg("hunterMsg",JSON.stringify(data,null,2));
+  await loadDashboard();
+ }catch(e){
+  msg("hunterMsg","Job Hunter Error: "+e.message,true);
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+/* PDF READER */
+
+async function runPdfReader(){
+ const btn=$("runPdf");
+
+ if(!confirm("Start PDF Reader now?"))return;
+
+ btn.disabled=true;
+ msg("pdfMsg","Reading discovered notification PDFs...");
+
+ try{
+  const {data,error}=await db.functions.invoke(
+   "pdf-reader",{body:{}}
+  );
+
+  if(error)throw error;
+
+  msg("pdfMsg",JSON.stringify(data,null,2));
+  await loadDashboard();
+ }catch(e){
+  msg("pdfMsg","PDF Reader Error: "+e.message,true);
+ }finally{
+  btn.disabled=false;
+ }
+}
+
+/* LOGIN */
+
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!db)return;
+
+ $("loginBtn").disabled=true;
+ msg("loginMsg","Signing in...");
+
+ try{
+  const {error}=await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
+  });
+
+  if(error)throw error;
+  await showDashboard();
+ }catch(e){
+  msg("loginMsg",e.message,true);
+ }finally{
+  $("loginBtn").disabled=false;
+ }
+});
+
+/* EVENTS */
+
+$("sourceForm").addEventListener("submit",addSource);
+$("refresh").addEventListener("click",loadDashboard);
+$("runHunter").addEventListener("click",runHunter);
+$("runPdf").addEventListener("click",runPdfReader);
+
+$("approvalList").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-action]");
+ if(!b)return;
+
+ updateTask(
+  b.dataset.id,
+  b.dataset.action==="approve"?"approved":"rejected"
+ );
+});
+
+$("sourceList").addEventListener("click",e=>{
+ const b=e.target.closest(
+  "button[data-action='toggle-source']"
+ );
+ if(!b)return;
+
+ toggleSource(
+  b.dataset.id,
+  b.dataset.active==="true"
+ );
+});
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+$("logout").addEventListener("click",logout);
+$("logoutTop").addEventListener("click",logout);
+
+/* SUPABASE CONNECTION */
+
+if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){
+ msg("loginMsg","Config.js లో Supabase URL లేదా public key లేదు.",true);
+}else{
+ db=window.supabase.createClient(
+  cfg.SUPABASE_URL,
+  cfg.SUPABASE_KEY
+ );
+
+ db.auth.getSession().then(({data,error})=>{
+  if(error){
+   msg("loginMsg",error.message,true);
+   return;
+  }
+  if(data.session)showDashboard();
+ });
+}
+
+})();
+</script>
+</body>
+</html>
+
  :'<tr><td colspan="3">No activity logs yet.</td></tr>';
 
 }
