@@ -498,10 +498,7 @@ async function runHunter(){
 
  try{
 
-  const {data,error}=await db.functions.invoke(
-   "job-hunter",
-   {body:{}}
-  );
+  const {data,error}=await db.functions.invoke("dynamic-processor", { body: {} });
 
   if(error)throw error;
 
