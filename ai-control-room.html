@@ -15,28 +15,36 @@ main{max-width:1100px;margin:auto;padding:16px}
 h3{color:#a9c5ff;margin-top:0}
 input,select{width:100%;padding:12px;margin:7px 0 12px;border-radius:8px;border:1px solid #394866;background:#0c1428;color:white}
 button{padding:10px 14px;border:0;border-radius:8px;background:#3478f6;color:white;font-weight:bold;margin:4px;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
+button:disabled{opacity:.45;cursor:not-allowed}
 .green{background:#16875b}.red{background:#b83d4c}
 .secondary{background:#34415d}
 .hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat,.agent{background:#0d1730;padding:14px;border-radius:9px;border:1px solid #293653;margin-bottom:8px}
 .stat strong{display:block;font-size:26px;color:#8db5ff;margin-top:8px}
-.muted{color:#9ba9c5;font-size:13px}
+.muted{color:#9ba9c5;font-size:13px;line-height:1.5}
 .msg{font-size:13px;color:#9ed8b8;white-space:pre-wrap;overflow-wrap:anywhere}
 .error{color:#ff9292}
 .tablewrap{overflow-x:auto}
-table{width:100%;min-width:550px;border-collapse:collapse;font-size:13px}
-td,th{text-align:left;padding:10px;border-bottom:1px solid #293653}
+table{width:100%;min-width:600px;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #293653;vertical-align:top}
 a{color:#8db5ff}
+.taskcard{background:#0d1730;border:1px solid #293653;border-radius:10px;padding:14px;margin:12px 0}
+.taskcard input{margin-bottom:8px}
+.status{color:#f5ce77;font-size:12px}
+hr{border:0;border-top:1px solid #293653;margin:18px 0}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
- <div><h2>NEXORA AI</h2><small>Intelligence for Every Human</small></div>
+ <div>
+  <h2>NEXORA AI</h2>
+  <small>Intelligence for Every Human</small>
+ </div>
  <button id="logoutTop" class="red hidden">Logout</button>
 </header>
+
 <main>
 <section class="card" id="loginBox">
  <h3>Admin Login</h3>
@@ -51,20 +59,22 @@ a{color:#8db5ff}
 </section>
 
 <section id="dashboard" class="hidden">
+
  <div class="card">
   <h3>AI Operations Dashboard</h3>
   <p class="muted">A to Z Job Updates — NEXORA AI Team</p>
   <button id="refresh">Refresh Dashboard</button>
+
   <hr>
-  <h3>Job Hunter</h3>
-  <p class="muted">Temporarily paused until incorrect PDF matching is fixed.</p>
-  <button disabled>Job Hunter Paused</button>
-  <p id="hunterMsg" class="msg">Scanning is paused for data safety.</p>
+  <h3>Job Hunter AI</h3>
+  <p class="muted">Discovery runs through the scheduled backend. New tasks require Admin review.</p>
+  <button disabled>Discovery Cron Managed by Supabase</button>
+
   <hr>
-  <h3>PDF Reader</h3>
-  <p class="muted">Temporarily paused until PDF-to-notification matching is verified.</p>
-  <button disabled>PDF Reader Paused</button>
-  <p id="pdfMsg" class="msg">PDF processing is paused for data safety.</p>
+  <h3>PDF Reader AI</h3>
+  <p class="muted">PDF Reader processes only PDFs manually selected and verified by Admin.</p>
+  <button disabled>Admin PDF Verification Required</button>
+
   <p id="mainMsg" class="msg"></p>
  </div>
 
@@ -77,32 +87,39 @@ a{color:#8db5ff}
 
  <div class="card">
   <h3>AI Agent Team</h3>
-  <div class="agent">1. Job Hunter AI — Paused for repair</div>
-  <div class="agent">2. PDF Reader AI — Paused for repair</div>
-  <div class="agent">3. Eligibility AI — Planned</div>
-  <div class="agent">4. Fact Checker AI — Planned</div>
-  <div class="agent">5. Website Manager AI — Planned</div>
-  <div class="agent">6. Social Media AI — Planned</div>
-  <div class="agent">7. AI Manager — Dashboard coordination</div>
+  <div class="agent">1. Source Discovery AI — Active through scheduled discovery</div>
+  <div class="agent">2. Job Hunter AI — Creates review tasks</div>
+  <div class="agent">3. PDF Reader AI — Admin-selected PDFs only</div>
+  <div class="agent">4. Category AI — Planned</div>
+  <div class="agent">5. Eligibility AI — Planned</div>
+  <div class="agent">6. Fact Checker AI — Planned</div>
+  <div class="agent">7. Duplicate AI — Duplicate protection</div>
+  <div class="agent">8. Website Manager AI — Planned</div>
+  <div class="agent">9. Social Media AI — Planned</div>
+  <div class="agent">10. AI Manager — Dashboard coordination</div>
  </div>
 
  <div class="card">
-  <h3>Approval Queue</h3>
-  <p class="muted">Review the task and official notification before approving.</p>
-  <div class="tablewrap">
-   <table>
-    <thead><tr><th>Task</th><th>Status</th><th>Action</th></tr></thead>
-    <tbody id="approvalList"><tr><td colspan="3">Loading...</td></tr></tbody>
-   </table>
-  </div>
+  <h3>Admin Approval Queue</h3>
+  <p class="muted">
+   Step 1: Open the official announcement.<br>
+   Step 2: Find the correct recruitment notification PDF.<br>
+   Step 3: Paste its direct HTTPS PDF URL and save it.<br>
+   Step 4: Approve to Draft. Publishing remains a separate manual action.
+  </p>
+  <div id="approvalList">Loading approval tasks...</div>
  </div>
 
  <div class="card">
   <h3>All AI Tasks</h3>
   <div class="tablewrap">
    <table>
-    <thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Created</th></tr></thead>
-    <tbody id="taskList"><tr><td colspan="4">Loading...</td></tr></tbody>
+    <thead>
+     <tr><th>Task</th><th>Type</th><th>Status</th><th>Created</th></tr>
+    </thead>
+    <tbody id="taskList">
+     <tr><td colspan="4">Loading...</td></tr>
+    </tbody>
    </table>
   </div>
  </div>
@@ -116,9 +133,12 @@ a{color:#8db5ff}
    <input id="sourceUrl" type="url" required placeholder="https://...">
    <label>Sector</label>
    <select id="sourceSector">
-    <option>Railway</option><option>Banking</option>
-    <option>SSC</option><option>UPSC</option>
-    <option>State Jobs</option><option>Other</option>
+    <option>Railway</option>
+    <option>Banking</option>
+    <option>SSC</option>
+    <option>UPSC</option>
+    <option>State Jobs</option>
+    <option>Other</option>
    </select>
    <button id="sourceBtn" type="submit">Add Source</button>
   </form>
@@ -130,8 +150,12 @@ a{color:#8db5ff}
   <h3>AI Activity Logs</h3>
   <div class="tablewrap">
    <table>
-    <thead><tr><th>Agent</th><th>Action</th><th>Date</th></tr></thead>
-    <tbody id="activityList"><tr><td colspan="3">Loading...</td></tr></tbody>
+    <thead>
+     <tr><th>Agent</th><th>Action</th><th>Date</th></tr>
+    </thead>
+    <tbody id="activityList">
+     <tr><td colspan="3">Loading...</td></tr>
+    </tbody>
    </table>
   </div>
  </div>
@@ -147,9 +171,11 @@ a{color:#8db5ff}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Config.js"></script>
+
 <script>
 (()=>{
 "use strict";
+
 const $=id=>document.getElementById(id);
 const cfg=window.APP_CONFIG||{};
 let db=null;
@@ -159,25 +185,46 @@ function msg(id,text,error=false){
  $(id).textContent=text;
  $(id).className=error?"msg error":"msg";
 }
+
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  })[c]);
 }
+
+function safeUrl(value){
+ try{
+  const u=new URL(String(value||""));
+  return u.protocol==="https:"?u.href:"";
+ }catch{
+  return "";
+ }
+}
+
 function date(v){
  if(!v)return "-";
  const d=new Date(v);
  return isNaN(d)?"-":d.toLocaleString();
 }
+
 async function verifyAdmin(){
  const {data:{user},error}=await db.auth.getUser();
  if(error)throw error;
  if(!user)throw new Error("Please login first.");
- const r=await db.from("admins").select("user_id")
-  .eq("user_id",user.id).maybeSingle();
+
+ const r=await db.from("admins")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
  if(r.error)throw r.error;
  if(!r.data)throw new Error("This account is not an admin.");
 }
+
 async function showDashboard(){
  try{
   await verifyAdmin();
@@ -190,150 +237,400 @@ async function showDashboard(){
   await db.auth.signOut();
  }
 }
+
 async function loadDashboard(){
  if(busy)return;
  busy=true;
  msg("mainMsg","Loading dashboard...");
+
  try{
   const [tr,sr,lr]=await Promise.all([
-   db.from("ai_job_tasks").select("*").order("created_at",{ascending:false}).limit(100),
-   db.from("ai_job_sources").select("*").order("created_at",{ascending:false}),
-   db.from("ai_activity_logs").select("*").order("created_at",{ascending:false}).limit(30)
+   db.from("ai_job_tasks")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(150),
+
+   db.from("ai_job_sources")
+    .select("*")
+    .order("created_at",{ascending:false}),
+
+   db.from("ai_activity_logs")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(30)
   ]);
+
   if(tr.error)throw tr.error;
   if(sr.error)throw sr.error;
   if(lr.error)throw lr.error;
-  const tasks=tr.data||[],sources=sr.data||[],logs=lr.data||[];
+
+  const tasks=tr.data||[];
+  const sources=sr.data||[];
+  const logs=lr.data||[];
+
   $("totalTasks").textContent=tasks.length;
-  $("pendingTasks").textContent=tasks.filter(x=>x.status==="pending").length;
-  $("approvalTasks").textContent=tasks.filter(x=>x.status==="needs_approval").length;
-  $("publishedTasks").textContent=tasks.filter(x=>x.status==="published").length;
-  renderTasks(tasks);renderApprovals(tasks);renderSources(sources);renderLogs(logs);
+  $("pendingTasks").textContent=
+   tasks.filter(x=>x.status==="pending").length;
+
+  $("approvalTasks").textContent=
+   tasks.filter(x=>x.status==="needs_approval").length;
+
+  $("publishedTasks").textContent=
+   tasks.filter(x=>x.status==="published").length;
+
+  renderTasks(tasks);
+  renderApprovals(tasks);
+  renderSources(sources);
+  renderLogs(logs);
+
   msg("mainMsg","Dashboard refreshed successfully.");
- }catch(e){msg("mainMsg","Dashboard Error: "+e.message,true);}
- finally{busy=false;}
+
+ }catch(e){
+  msg("mainMsg","Dashboard Error: "+e.message,true);
+ }finally{
+  busy=false;
+ }
 }
+
 function renderTasks(tasks){
- $("taskList").innerHTML=tasks.length?tasks.map(t=>`
- <tr><td>${esc(t.title||"Untitled")}</td>
- <td>${esc(t.task_type||"-")}</td><td>${esc(t.status||"-")}</td>
- <td>${esc(date(t.created_at))}</td></tr>`).join("")
+ $("taskList").innerHTML=tasks.length
+ ?tasks.map(t=>`
+  <tr>
+   <td>${esc(t.title||"Untitled")}</td>
+   <td>${esc(t.task_type||"-")}</td>
+   <td>${esc(t.status||"-")}</td>
+   <td>${esc(date(t.created_at))}</td>
+  </tr>
+ `).join("")
  :'<tr><td colspan="4">No AI tasks yet.</td></tr>';
 }
+
 function renderApprovals(tasks){
  const items=tasks.filter(t=>t.status==="needs_approval");
- $("approvalList").innerHTML=items.length?items.map(t=>`
- <tr><td><b>${esc(t.title||"Untitled")}</b><br>
- <a href="${esc(t.notification_url||t.source_url||"#")}" target="_blank" rel="noopener">Open Notification</a>
- </td><td>${esc(t.status)}</td><td>
- <button class="green" data-action="approve" data-id="${esc(t.id)}">Approve & Publish</button>
- <button class="red" data-action="reject" data-id="${esc(t.id)}">Reject</button>
- </td></tr>`).join("")
- :'<tr><td colspan="3">No tasks waiting for approval.</td></tr>';
+
+ $("approvalList").innerHTML=items.length
+ ?items.map(t=>{
+   const attachment=t.extracted_data?.pdf_attachment||{};
+   const verified=
+    attachment.admin_verified===true &&
+    attachment.url===t.notification_url;
+
+   const official=safeUrl(t.source_url);
+   const selectedPdf=verified?safeUrl(attachment.url):"";
+
+   return `
+   <div class="taskcard">
+    <b>${esc(t.title||"Untitled")}</b>
+
+    <p class="muted">
+     Source: ${esc(t.source_name||"Unknown")}<br>
+     Category: ${esc(t.category||"-")}<br>
+     Department: ${esc(t.department||"-")}
+    </p>
+
+    <p>
+     ${official
+      ?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`
+      :"Official announcement link unavailable"}
+    </p>
+
+    <p class="status">
+     PDF Status: ${verified?"Admin verified":"PDF not verified"}
+    </p>
+
+    ${selectedPdf
+     ?`<p><a href="${esc(selectedPdf)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`
+     :""}
+
+    <label>Correct Official Notification PDF URL</label>
+    <input
+     type="url"
+     placeholder="Paste direct HTTPS PDF URL"
+     data-pdf-input="${esc(t.id)}"
+     value="${esc(verified?attachment.url:(t.notification_url||""))}"
+    >
+
+    <button
+     class="secondary"
+     data-action="save-pdf"
+     data-id="${esc(t.id)}">
+     Save Verified PDF
+    </button>
+
+    <button
+     class="green"
+     data-action="approve"
+     data-id="${esc(t.id)}"
+     ${verified?"":"disabled"}>
+     Approve to Draft
+    </button>
+
+    <button
+     class="red"
+     data-action="reject"
+     data-id="${esc(t.id)}">
+     Reject
+    </button>
+
+    <p class="muted">
+     Approval creates a Draft job only. You must publish it manually from the Admin Panel.
+    </p>
+   </div>
+   `;
+  }).join("")
+ :'<p class="muted">No tasks waiting for approval.</p>';
 }
+
 function renderSources(sources){
- $("sourceList").innerHTML=sources.length?sources.map(s=>`
- <div class="agent"><b>${esc(s.name)}</b><br>
- <a href="${esc(s.source_url)}" target="_blank" rel="noopener">Open Official Website</a>
- <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"}</p>
- <button class="secondary" data-action="toggle-source" data-id="${esc(s.id)}" data-active="${s.is_active}">
- ${s.is_active?"Deactivate":"Activate"}</button></div>`).join("")
+ $("sourceList").innerHTML=sources.length
+ ?sources.map(s=>{
+   const url=safeUrl(s.source_url);
+   return `
+   <div class="agent">
+    <b>${esc(s.name)}</b><br>
+    ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:""}
+    <p class="muted">
+     Sector: ${esc(s.sector||"Other")} |
+     ${s.is_active?"Active":"Inactive"}
+    </p>
+    <button
+     class="secondary"
+     data-action="toggle-source"
+     data-id="${esc(s.id)}"
+     data-active="${s.is_active}">
+     ${s.is_active?"Deactivate":"Activate"}
+    </button>
+   </div>
+   `;
+  }).join("")
  :"No sources added yet.";
 }
+
 function renderLogs(logs){
- $("activityList").innerHTML=logs.length?logs.map(x=>`
- <tr><td>${esc(x.agent_name||"-")}</td><td>${esc(x.action||"-")}</td>
- <td>${esc(date(x.created_at))}</td></tr>`).join("")
+ $("activityList").innerHTML=logs.length
+ ?logs.map(x=>`
+  <tr>
+   <td>${esc(x.agent_name||"-")}</td>
+   <td>${esc(x.action||"-")}</td>
+   <td>${esc(date(x.created_at))}</td>
+  </tr>
+ `).join("")
  :'<tr><td colspan="3">No activity logs yet.</td></tr>';
 }
+
+async function saveVerifiedPdf(id){
+ const input=document.querySelector(`[data-pdf-input="${CSS.escape(id)}"]`);
+ const pdfUrl=(input?.value||"").trim();
+
+ if(!pdfUrl){
+  msg("mainMsg","Please enter the official PDF URL.",true);
+  return;
+ }
+
+ if(!safeUrl(pdfUrl)){
+  msg("mainMsg","Only valid HTTPS PDF URLs are allowed.",true);
+  return;
+ }
+
+ try{
+  msg("mainMsg","Saving Admin-verified PDF...");
+
+  const {data,error}=await db.rpc("admin_set_task_pdf",{
+   p_task_id:id,
+   p_pdf_url:pdfUrl
+  });
+
+  if(error)throw error;
+  if(data!==true)throw new Error("PDF was not saved. Check the task and PDF domain.");
+
+  msg("mainMsg","PDF URL saved. Refreshing approval queue.");
+  await loadDashboard();
+
+ }catch(e){
+  msg("mainMsg","Save PDF failed: "+e.message,true);
+ }
+}
+
+async function updateTask(id,action){
+ if(action==="save-pdf"){
+  await saveVerifiedPdf(id);
+  return;
+ }
+
+ if(action==="approve"){
+  const ok=confirm(
+   "Have you opened the official announcement and checked that the selected PDF belongs to this exact recruitment? Approve this task to Draft? It will NOT be published automatically."
+  );
+  if(!ok)return;
+ }else{
+  if(!confirm("Reject this task?"))return;
+ }
+
+ try{
+  const {data:task,error:readError}=await db
+   .from("ai_job_tasks")
+   .select("id,status,notification_url,extracted_data")
+   .eq("id",id)
+   .maybeSingle();
+
+  if(readError)throw readError;
+
+  if(!task||task.status!=="needs_approval"){
+   throw new Error("Task is no longer waiting for approval. Refresh the dashboard.");
+  }
+
+  if(action==="approve"){
+   const attachment=task.extracted_data?.pdf_attachment;
+
+   if(
+    attachment?.admin_verified!==true ||
+    !attachment.url ||
+    attachment.url!==task.notification_url
+   ){
+    throw new Error("Save and verify the correct PDF before approval.");
+   }
+
+   const {error}=await db.rpc("approve_ai_task",{
+    p_task_id:id
+   });
+
+   if(error)throw error;
+
+   msg("mainMsg","Approved to Draft. Open the Admin Panel to review and publish manually.");
+
+  }else{
+   const {error}=await db.from("ai_job_tasks")
+    .update({
+     status:"rejected",
+     updated_at:new Date().toISOString()
+    })
+    .eq("id",id)
+    .eq("status","needs_approval");
+
+   if(error)throw error;
+
+   msg("mainMsg","Task rejected.");
+  }
+
+  await loadDashboard();
+
+ }catch(e){
+  msg("mainMsg","Task action failed: "+e.message,true);
+ }
+}
+
 async function addSource(e){
  e.preventDefault();
- const name=$("sourceName").value.trim(),url=$("sourceUrl").value.trim();
- if(!/^https:\/\//i.test(url)){
-  msg("sourceMsg","Please enter a valid HTTPS URL.",true);return;
+
+ const name=$("sourceName").value.trim();
+ const url=$("sourceUrl").value.trim();
+
+ if(!safeUrl(url)){
+  msg("sourceMsg","Please enter a valid HTTPS URL.",true);
+  return;
  }
+
  $("sourceBtn").disabled=true;
+
  try{
   const {error}=await db.from("ai_job_sources").insert({
-   name,source_url:url,sector:$("sourceSector").value,
-   is_active:true,monitoring_enabled:true
+   name,
+   source_url:url,
+   sector:$("sourceSector").value,
+   is_active:true,
+   monitoring_enabled:true
   });
+
   if(error)throw error;
+
   $("sourceForm").reset();
   msg("sourceMsg","Official source added successfully.");
   await loadDashboard();
- }catch(e){msg("sourceMsg",e.message,true);}
- finally{$("sourceBtn").disabled=false;}
+
+ }catch(e){
+  msg("sourceMsg",e.message,true);
+ }finally{
+  $("sourceBtn").disabled=false;
+ }
 }
-async function updateTask(id,action){
- const question=action==="approve"
-  ?"Approve and publish this task? Check its official notification first."
-  :"Reject this task?";
- if(!confirm(question))return;
- try{
-  const {data:task,error:readError}=await db.from("ai_job_tasks")
-   .select("id,status").eq("id",id).maybeSingle();
-  if(readError)throw readError;
-  if(!task||task.status!=="needs_approval")
-   throw new Error("Task is no longer waiting for approval. Refresh the dashboard.");
-  if(action==="approve"){
-   const {error}=await db.rpc("approve_ai_task",{p_task_id:id});
-   if(error)throw error;
-  }else{
-   const {error}=await db.from("ai_job_tasks")
-    .update({status:"rejected",updated_at:new Date().toISOString()})
-    .eq("id",id).eq("status","needs_approval");
-   if(error)throw error;
-  }
-  msg("mainMsg",action==="approve"?"Approval request completed. Verify the published job on the website.":"Task rejected.");
-  await loadDashboard();
- }catch(e){msg("mainMsg","Task action failed: "+e.message,true);}
-}
+
 async function toggleSource(id,active){
  try{
   const {error}=await db.from("ai_job_sources")
-   .update({is_active:!active}).eq("id",id);
+   .update({is_active:!active})
+   .eq("id",id);
+
   if(error)throw error;
   await loadDashboard();
- }catch(e){msg("mainMsg",e.message,true);}
+
+ }catch(e){
+  msg("mainMsg",e.message,true);
+ }
 }
+
 $("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!db)return;
- $("loginBtn").disabled=true;msg("loginMsg","Signing in...");
+ e.preventDefault();
+ if(!db)return;
+
+ $("loginBtn").disabled=true;
+ msg("loginMsg","Signing in...");
+
  try{
   const {error}=await db.auth.signInWithPassword({
-   email:$("email").value.trim(),password:$("password").value
+   email:$("email").value.trim(),
+   password:$("password").value
   });
+
   if(error)throw error;
   await showDashboard();
- }catch(e){msg("loginMsg",e.message,true);}
- finally{$("loginBtn").disabled=false;}
+
+ }catch(e){
+  msg("loginMsg",e.message,true);
+ }finally{
+  $("loginBtn").disabled=false;
+ }
 });
+
 $("sourceForm").addEventListener("submit",addSource);
 $("refresh").addEventListener("click",loadDashboard);
+
 $("approvalList").addEventListener("click",e=>{
  const b=e.target.closest("button[data-action]");
- if(!b)return;
+ if(!b||b.disabled)return;
  updateTask(b.dataset.id,b.dataset.action);
 });
+
 $("sourceList").addEventListener("click",e=>{
  const b=e.target.closest("button[data-action='toggle-source']");
  if(!b)return;
  toggleSource(b.dataset.id,b.dataset.active==="true");
 });
-async function logout(){await db.auth.signOut();location.reload();}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
 $("logout").addEventListener("click",logout);
 $("logoutTop").addEventListener("click",logout);
 
 if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){
  msg("loginMsg","Config.js లో Supabase URL లేదా public key లేదు.",true);
 }else{
- db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+ db=window.supabase.createClient(
+  cfg.SUPABASE_URL,
+  cfg.SUPABASE_KEY
+ );
+
  db.auth.getSession().then(({data,error})=>{
-  if(error){msg("loginMsg",error.message,true);return;}
+  if(error){
+   msg("loginMsg",error.message,true);
+   return;
+  }
   if(data.session)showDashboard();
  });
 }
+
 })();
 </script>
 </body>
