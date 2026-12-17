@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA Free PDF OCR</title>
+<style>
+body{margin:0;background:#0b1020;color:#eef2ff;font-family:Arial;padding:16px}
+main{max-width:850px;margin:auto}
+.card{background:#141e35;border:1px solid #34415d;border-radius:12px;padding:16px;margin:14px 0}
+h2,h3{color:#9fc0ff}
+input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #52617d;background:#0b1428;color:white}
+button{background:#3478f6;border:0;font-weight:bold}
+button:disabled{opacity:.5}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;color:#9ed8b8;font-size:13px}
+.error{color:#ff9292}
+.muted{color:#aab6ce;font-size:13px;line-height:1.5}
+.progress{height:10px;background:#27334b;border-radius:8px;overflow:hidden}
+#bar{height:100%;width:0;background:#36b77c}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<h2>NEXORA AI — Free OCR</h2>
+<p class="muted">Scanned recruitment PDFs are processed locally in your browser. Only Admin-verified PDFs are allowed. No automatic publishing.</p>
+</div>
+
+<div class="card" id="loginBox">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<p id="loginMsg" class="msg"></p>
+</div>
+
+<div class="card hidden" id="workBox">
+<h3>Verified PDFs needing OCR</h3>
+<button id="refreshBtn">Refresh PDF List</button>
+<select id="taskSelect">
+<option value="">Loading verified PDFs...</option>
+</select>
+<button id="startBtn">Start Free OCR</button>
+<div class="progress"><div id="bar"></div></div>
+<p id="progressMsg" class="msg">Ready.</p>
+<button id="logoutBtn">Logout</button>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="Config.js"></script>
+
+<script type="module">
+import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+
+const $=id=>document.getElementById(id);
+const cfg=window.APP_CONFIG||{};
+const db=window.supabase.createClient(
+ cfg.SUPABASE_URL,
+ cfg.SUPABASE_KEY
+);
+
+let currentUser=null;
+let tasks=[];
+
+function message(id,text,error=false){
+ $(id).textContent=text;
+ $(id).className=error?"msg error":"msg";
+}
+
+function detectDetails(text){
+ const patterns={
+ vacancies:/(?:total\s+)?vacancies\s*[:\-]?\s*([\d,]+)/i,
+ qualification:/(?:educational\s+qualification|essential\s+qualification|qualification)\s*[:\-]?\s*([^\n]{5,250})/i,
+ age_limit:/(?:age\s+limit|age\s+criteria)\s*[:\-]?\s*([^\n]{3,150})/i,
+ last_date:/(?:last\s+date|closing\s+date|last\s+date\s+for\s+submission)\s*[:\-]?\s*([^\n]{3,100})/i
+ };
+ const result={};
+ for(const [key,pattern] of Object.entries(patterns)){
+  result[key]=text.match(pattern)?.[1]?.trim()||null;
+ }
+ return result;
+}
+
+async function verifyAdmin(){
+ const {data,error}=await db.auth.getUser();
+ if(error)throw error;
+ if(!data.user)throw new Error("Please login.");
+ const {data:admin,error:adminError}=await db
+  .from("admins").select("user_id")
+  .eq("user_id",data.user.id).maybeSingle();
+ if(adminError)throw adminError;
+ if(!admin)throw new Error("This account is not an admin.");
+ currentUser=data.user;
+}
+
+async function login(){
+ try{
+  message("loginMsg","Checking login...");
+  const {error}=await db.auth.signInWithPassword({
+   email:$("email").value.trim(),
+   password:$("password").value
+  });
+  if(error)throw error;
+  await verifyAdmin();
+  $("loginBox").classList.add("hidden");
+  $("workBox").classList.remove("hidden");
+  await loadTasks();
+ }catch(e){
+  message("loginMsg",e.message,true);
+ }
+}
+
+async function loadTasks(){
+ try{
+  await verifyAdmin();
+  message("progressMsg","Loading Admin-verified PDFs...");
+  const {data,error}=await db.from("ai_job_tasks")
+   .select("id,title,status,category,notification_url,extracted_data")
+   .in("status",["needs_approval","approved"])
+   .eq("category","latest_jobs")
+   .not("notification_url","is",null)
+   .order("created_at",{ascending:false})
+   .limit(100);
+  if(error)throw error;
+
+  tasks=(data||[]).filter(t=>{
+   const a=t.extracted_data?.pdf_attachment;
+   const r=t.extracted_data?.pdf_reader;
+   return a?.admin_verified===true &&
+    a.url===t.notification_url &&
+    r?.status==="needs_ocr";
+  });
+
+  $("taskSelect").innerHTML=tasks.length
+   ?'<option value="">Select a verified PDF</option>'+
+    tasks.map(t=>`<option value="${t.id}">${String(t.title||"Untitled").replace(/[<>&"]/g," ")}</option>`).join("")
+   :'<option value="">No verified PDFs needing OCR</option>';
+
+  message("progressMsg",tasks.length+
+   " Admin-verified PDF(s) need OCR.");
+ }catch(e){
+  message("progressMsg",e.message,true);
+ }
+}
+
+async function startOCR(){
+ const id=$("taskSelect").value;
+ if(!id){message("progressMsg","Select a PDF first.",true);return;}
+
+ const task=tasks.find(t=>t.id===id);
+ if(!task)return;
+
+ $("startBtn").disabled=true;
+ $("bar").style.width="0%";
+
+ let worker=null;
+ try{
+  await verifyAdmin();
+  message("progressMsg","Downloading verified PDF securely...");
+
+  const {data:download,error:downloadError}=await db.functions.invoke(
+   "pdf-ocr-file",{body:{task_id:id}}
+  );
+  if(downloadError)throw downloadError;
+  if(!download?.success)throw new Error(download?.error||"PDF download failed.");
+
+  const binary=atob(download.pdf_base64);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+
+  message("progressMsg","Opening PDF...");
+  const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+  if(pdf.numPages>20)throw new Error("OCR limit is 20 pages. This PDF has "+pdf.numPages+" pages.");
+
+  message("progressMsg","Starting free English OCR...");
+  worker=await Tesseract.createWorker("eng",1,{
+   logger:m=>{
+    if(m.status==="recognizing text"){
+     const percent=Math.round(m.progress*100);
+     message("progressMsg","OCR running: "+percent+"% on current page");
+    }
+   }
+  });
+
+  let fullText="";
+  for(let n=1;n<=pdf.numPages;n++){
+   message("progressMsg","Reading page "+n+" of "+pdf.numPages+"...");
+   const page=await pdf.getPage(n);
+   const viewport=page.getViewport({scale:1.4});
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.ceil(viewport.width);
+   canvas.height=Math.ceil(viewport.height);
+   const context=canvas.getContext("2d");
+   await page.render({canvasContext:context,viewport}).promise;
+   const result=await worker.recognize(canvas);
+   fullText+="\n\n--- PAGE "+n+" ---\n"+(result.data.text||"");
+   canvas.width=1;canvas.height=1;
+   $("bar").style.width=Math.round(n/pdf.numPages*100)+"%";
+  }
+
+  await worker.terminate();
+  worker=null;
+
+  fullText=fullText.trim();
+  if(fullText.length<40)throw new Error("OCR produced too little text. Please inspect the PDF manually.");
+
+  message("progressMsg","Saving OCR text for Admin review...");
+
+  const fresh=await db.from("ai_job_tasks")
+   .select("extracted_data").eq("id",id).single();
+  if(fresh.error)throw fresh.error;
+
+  const old=fresh.data.extracted_data||{};
+  const oldReader=old.pdf_reader||{};
+  const reader={
+   ...oldReader,
+   status:"completed_ocr",
+   pages:pdf.numPages,
+   extracted_text:fullText.slice(0,30000),
+   detected_details:detectDetails(fullText),
+   ocr_engine:"Tesseract.js 5 — local browser OCR",
+   ocr_processed_at:new Date().toISOString(),
+   message:"OCR completed. Human verification is required."
+  };
+
+  const {error:saveError}=await db.from("ai_job_tasks")
+   .update({
+    extracted_data:{...old,pdf_reader:reader},
+    verification_notes:"OCR text extracted locally. Admin must verify all details.",
+    review_reason:"OCR completed. Check the original recruitment PDF before approval."
+   })
+   .eq("id",id);
+
+  if(saveError)throw saveError;
+
+  message("progressMsg",
+   "OCR COMPLETED!\nPages: "+pdf.numPages+
+   "\nCharacters: "+fullText.length+
+   "\nSaved for Admin review.\nNo job was published.");
+  await loadTasks();
+
+ }catch(e){
+  message("progressMsg","OCR Error: "+e.message,true);
+ }finally{
+  if(worker){try{await worker.terminate();}catch{}}
+  $("startBtn").disabled=false;
+ }
+}
+
+$("loginBtn").addEventListener("click",login);
+$("startBtn").addEventListener("click",startOCR);
+$("refreshBtn").addEventListener("click",loadTasks);
+$("logoutBtn").addEventListener("click",async()=>{
+ await db.auth.signOut();
+ location.reload();
+});
+
+db.auth.getSession().then(async({data})=>{
+ if(data.session){
+  try{
+   await verifyAdmin();
+   $("loginBox").classList.add("hidden");
+   $("workBox").classList.remove("hidden");
+   await loadTasks();
+  }catch{}
+ }
+});
+</script>
+</body>
+</html>
