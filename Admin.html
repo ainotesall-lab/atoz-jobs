@@ -60,7 +60,14 @@ box.append(el("h3","Waiting for approval: "+t.data.length));
 t.data.forEach(x=>{const d=el("div",undefined,"row");d.append(el("strong",x.title||"Untitled"),el("p",[x.category,x.source_name,x.last_date&&"Last date: "+x.last_date,x.vacancies&&"Vacancies: "+x.vacancies].filter(Boolean).join(" • "),"muted"),el("p",x.review_reason||"","muted"));
 const p=el("p");[safeLink("Open page",x.source_url),safeLink("Open PDF",x.notification_url)].forEach(a=>a&&p.append(a));d.append(p);
 d.append(btn("Approve as Draft","gold",async()=>{const {error}=await db.rpc("approve_ai_task",{p_task_id:x.id});if(error)throw error;await load()}),btn("Reject","red",async()=>{if(!confirm("Reject this item?"))return;const {error}=await db.from("ai_job_tasks").update({status:"rejected",updated_at:new Date().toISOString()}).eq("id",x.id);if(error)throw error;await load()}));box.append(d)});
-box.append(el("h3","Recent activity"));(l.data||[]).forEach(a=>box.append(el("p",new Date(a.created_at).toLocaleString("en-IN")+" • "+a.agent_name+" • "+a.action,"muted")))}
+await loadStatus(box);box.append(el("h3","Recent activity"));(l.data||[]).forEach(a=>box.append(el("p",new Date(a.created_at).toLocaleString("en-IN")+" • "+a.agent_name+" • "+a.action,"muted")))}
+async function loadStatus(box){const [sw,src]=await Promise.all([db.rpc("automation_switch"),db.from("ai_job_sources").select("name,last_checked_at,last_error").eq("is_active",true).order("name")]);
+const d=el("div");d.append(el("h3","Automation"));
+if(sw.error)d.append(el("p",sw.error.message));else{const on=sw.data;d.append(el("p",on?"Automatic search is ON":"Automatic search is STOPPED","muted"),btn(on?"Stop automation":"Start automation",on?"red":"gold",async()=>{if(on&&!confirm("Stop the hourly search?"))return;const {error}=await db.rpc("automation_switch",{p_on:!on});if(error)throw error;await load()}))}
+if(src.data){const all=src.data,bad=all.filter(x=>x.last_error),never=all.filter(x=>!x.last_checked_at),det=el("details");
+det.append(el("summary","Sources: "+all.length+" • working "+(all.length-bad.length-never.length)+" • failed "+bad.length+" • not checked "+never.length));
+bad.forEach(x=>det.append(el("p",x.name+": "+x.last_error.slice(0,90),"muted")));d.append(det)}
+box.append(d)}
 if(ready()){db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);db.auth.getSession().then(({data})=>{if(data.session)check()})}
 })();
 </script></body></html>
