@@ -50,7 +50,7 @@ if(Array.isArray(j.post_details)&&j.post_details.length){const s=box("Post detai
 text("Selection process",j.selection_process);
 text("How to apply",j.how_to_apply);
 text("Details",j.description);
-const links=[["Apply Online",j.apply_url,"btn"],["Official Notification",j.notification_url,"btn alt"],["Official Website",j.official_website,"btn alt"]].filter(l=>/^https?:\/\//i.test(l[1]||""));
+const links=[[({results:"Check Result / Score Card",admit_cards:"Download Admit Card",answer_keys:"View Answer Key",syllabus:"View Syllabus"})[j.job_type]||"Apply Online",j.apply_url,"btn"],["Official Notification",j.notification_url,"btn alt"],["Official Website",j.official_website,"btn alt"]].filter(l=>/^https?:\/\//i.test(l[1]||""));
 if(links.length){const s=box("Important links");links.forEach(([t,u,c])=>{const a=el("a",t,c);a.href=u;a.target="_blank";a.rel="noopener noreferrer";s.append(a)})}
 }catch(e){console.error(e);show("Could not load. Please try again.")}
 })();
