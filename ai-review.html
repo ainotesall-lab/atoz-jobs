@@ -130,7 +130,7 @@ await db.auth.signOut();
 }
 
 function staleWarning(t){
-const years=(String(t.title||"").match(/20\\d{2}/g)||[]).map(Number);
+const years=(String(t.title||"").match(/20\d{2}/g)||[]).map(Number);
 const oldYear=years.some(y=>y<=new Date().getFullYear()-2);
 const expired=!!t.last_date && t.last_date<new Date().toISOString().slice(0,10);
 if(!oldYear&&!expired)return "";
