@@ -715,21 +715,8 @@ const p=el("p");
 d.append(p);
 
 d.append(
-btn("Approve as Draft","gold",async()=>{
-const {error}=await db.rpc("approve_ai_task",{p_task_id:x.id});
-if(error)throw error;
-await load();
-}),
-btn("Reject","red",async()=>{
-if(!confirm("Reject this item?"))return;
-const {error}=await db.from("ai_job_tasks")
-.update({
-status:"rejected",
-updated_at:new Date().toISOString()
-})
-.eq("id",x.id);
-if(error)throw error;
-await load();
+btn("Open Human Review","gold",()=>{
+window.location.href="ai-review.html";
 })
 );
 
@@ -749,54 +736,34 @@ new Date(a.created_at).toLocaleString("en-IN")+" • "+a.agent_name+" • "+a.ac
 }
 
 async function loadStatus(box){
-const [sw,src]=await Promise.all([
-db.rpc("automation_switch"),
-db.from("ai_job_sources")
+const {data:src,error}=await db.from("ai_job_sources")
 .select("name,last_checked_at,last_error")
 .eq("is_active",true)
-.order("name")
-]);
+.order("name");
 
 const d=el("div");
-d.append(el("h3","Automation"));
-
-if(sw.error){
-d.append(el("p",sw.error.message));
-}else{
-const on=sw.data;
-
 d.append(
-el("p",on?"Automatic search is ON":"Automatic search is STOPPED","muted"),
-btn(on?"Stop automation":"Start automation",on?"red":"gold",async()=>{
-if(on&&!confirm("Stop the hourly search?"))return;
-
-const {error}=await db.rpc("automation_switch",{p_on:!on});
-if(error)throw error;
-await load();
-})
+el("h3","Automation & Source Health"),
+el("p","Automation schedules are managed in the AI Control Room. All task approvals must go through Human Review.","muted"),
+btn("Open AI Control Room","light",()=>{window.location.href="ai-control-room.html";}),
+btn("Open Human Review","gold",()=>{window.location.href="ai-review.html";})
 );
-}
 
-if(src.data){
-const all=src.data;
+if(error){
+d.append(el("p",error.message));
+}else if(src){
+const all=src;
 const bad=all.filter(x=>x.last_error);
 const never=all.filter(x=>!x.last_checked_at);
 const det=el("details");
-
 det.append(el("summary",
 "Sources: "+all.length+
-" • working "+(all.length-bad.length-never.length)+
-" • failed "+bad.length+
-" • not checked "+never.length
+" • with errors "+bad.length+
+" • never checked "+never.length
 ));
-
-bad.forEach(x=>
-det.append(el("p",x.name+": "+x.last_error.slice(0,90),"muted"))
-);
-
+bad.forEach(x=>det.append(el("p",x.name+": "+String(x.last_error||"").slice(0,90),"muted")));
 d.append(det);
 }
-
 box.append(d);
 }
 
