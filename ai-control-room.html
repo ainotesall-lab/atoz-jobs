@@ -268,6 +268,9 @@ function renderApprovals(tasks){
    <p>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</p>
    <p class="status">PDF Status: ${verified?"Admin verified":"PDF not verified"}</p>
    ${selected?`<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:""}
+   ${verified && t.extracted_data?.pdf_reader?.status!=="completed_ocr" ? `<button class="green" data-action="scan-ocr" data-id="${esc(t.id)}">Run Scanned PDF OCR</button>` : ""}
+   ${t.extracted_data?.pdf_reader?.status==="completed_ocr" ? `<p class="good">PDF text extraction complete. Admin must compare it with the original PDF.</p>` : ""}
+   <p class="msg" data-ocr-msg="${esc(t.id)}"></p>
    <label>Correct Official Notification PDF URL</label>
    <input type="url" placeholder="Paste direct HTTPS PDF URL"
     data-pdf-input="${esc(t.id)}" value="${esc(verified?a.url:(t.notification_url||""))}">
@@ -329,6 +332,91 @@ async function saveVerifiedPdf(id){
   msg("mainMsg","PDF URL saved. Refreshing approval queue.");
   await loadDashboard();
  }catch(e){msg("mainMsg","Save PDF failed: "+e.message,true);}
+}
+
+
+// Scanned-PDF OCR runs in the Admin's browser after the server verifies the exact PDF.
+function loadScript(src){
+ return new Promise((resolve,reject)=>{
+  const existing=[...document.scripts].find(x=>x.src===src);
+  if(existing){if(existing.dataset.loaded==="true")return resolve();existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
+  const script=document.createElement("script");script.src=src;script.async=true;
+  script.onload=()=>{script.dataset.loaded="true";resolve();};
+  script.onerror=()=>reject(new Error("Could not load OCR library: "+src));
+  document.head.appendChild(script);
+ });
+}
+function base64ToBytes(value){
+ const raw=atob(value);const bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ return bytes;
+}
+async function runScannedOcr(id,button){
+ const status=document.querySelector('[data-ocr-msg="'+CSS.escape(id)+'"]');
+ const sayStatus=t=>{if(status)status.textContent=t;};
+ if(button)button.disabled=true;
+ let worker=null;
+ try{
+  await verifyAdmin();
+  const {data:task,error:taskError}=await db.from("ai_job_tasks")
+   .select("id,title,status,notification_url,extracted_data")
+   .eq("id",id).maybeSingle();
+  if(taskError)throw taskError;
+  if(!task)throw new Error("Task not found.");
+  const attachment=task.extracted_data?.pdf_attachment;
+  if(!["needs_approval","approved"].includes(task.status)||
+     attachment?.admin_verified!==true||attachment.url!==task.notification_url)
+   throw new Error("Only the exact Admin-verified PDF can be OCR processed.");
+  sayStatus("Securely retrieving the Admin-verified PDF...");
+  const {data:pdfData,error:pdfError}=await db.functions.invoke("pdf-ocr-file",{body:{task_id:id}});
+  if(pdfError)throw pdfError;
+  if(!pdfData?.success||!pdfData.pdf_base64)throw new Error(pdfData?.error||"PDF download failed.");
+  sayStatus("Loading PDF renderer...");
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  if(!window.pdfjsLib)throw new Error("PDF renderer did not initialize.");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await window.pdfjsLib.getDocument({data:base64ToBytes(pdfData.pdf_base64)}).promise;
+  if(pdf.numPages>20)throw new Error("This browser OCR tool supports up to 20 pages per PDF. This PDF has "+pdf.numPages+" pages.");
+  sayStatus("Loading English OCR engine...");
+  await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+  if(!window.Tesseract)throw new Error("OCR engine did not initialize.");
+  worker=await window.Tesseract.createWorker("eng",1,{
+   logger:m=>{if(m.status==="recognizing text")sayStatus("OCR progress: "+Math.round((m.progress||0)*100)+"%");},
+   workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+   corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+   langPath:"https://tessdata.projectnaptha.com/4.0.0"
+  });
+  let output=[];
+  for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+   sayStatus("Recognizing page "+pageNo+" of "+pdf.numPages+"...");
+   const page=await pdf.getPage(pageNo);
+   const viewport=page.getViewport({scale:1.45});
+   const canvas=document.createElement("canvas");
+   const context=canvas.getContext("2d",{willReadFrequently:true});
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   await page.render({canvasContext:context,viewport}).promise;
+   const result=await worker.recognize(canvas);
+   output.push("\n--- PAGE "+pageNo+" ---\n"+(result.data.text||"").trim());
+   canvas.width=1;canvas.height=1;
+   if(output.join("\n").length>30000)break;
+  }
+  const extracted=output.join("\n").trim().slice(0,30000);
+  if(extracted.replace(/[^a-z0-9]/gi,"").length<40)
+   throw new Error("OCR found too little readable text. Check the scan quality and PDF.");
+  sayStatus("Saving OCR text for Admin review...");
+  const {data:saved,error:saveError}=await db.rpc("admin_save_scanned_ocr",{
+   p_task_id:id,p_pdf_url:task.notification_url,p_extracted_text:extracted,p_pages:pdf.numPages
+  });
+  if(saveError)throw saveError;
+  if(saved!==true)throw new Error("OCR text was not saved.");
+  sayStatus("Scanned PDF OCR saved. Review the original PDF and extracted text in Human Review.");
+  await loadDashboard();
+ }catch(e){
+  sayStatus("OCR failed: "+(e.message||String(e)));
+ }finally{
+  if(worker){try{await worker.terminate();}catch{}}
+  if(button)button.disabled=false;
+ }
 }
 
 async function updateTask(id,action){
@@ -445,7 +533,9 @@ $("runPdfReader").addEventListener("click",runPdfReader);
 
 $("approvalList").addEventListener("click",e=>{
  const b=e.target.closest("button[data-action]");
- if(b&&!b.disabled)updateTask(b.dataset.id,b.dataset.action);
+ if(!b||b.disabled)return;
+ if(b.dataset.action==="scan-ocr")runScannedOcr(b.dataset.id,b);
+ else updateTask(b.dataset.id,b.dataset.action);
 });
 $("sourceList").addEventListener("click",e=>{
  const b=e.target.closest("button[data-action='toggle-source']");
