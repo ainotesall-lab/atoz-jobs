@@ -60,6 +60,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <div class="stat"><b id="drafts">—</b>Draft Jobs</div>
 <div class="stat"><b id="published">—</b>Published Jobs</div>
 <div class="stat"><b id="expired">—</b>Expired Jobs</div>
+<div class="stat"><b id="staleTasks">—</b>Potentially Outdated Tasks</div>
 </div>
 <p id="summaryMsg" class="muted"></p>
 </div>
@@ -165,9 +166,17 @@ count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status"
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).contains("extracted_data",{pdf_attachment:{admin_verified:true}})),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","draft")),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","published")),
-count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","expired"))
+count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","expired")),
+db.from("ai_job_tasks").select("title,last_date").eq("status","needs_approval").range(0,999)
 ]);
+if(values[6].error)throw values[6].error;
+const today=new Date().toLocaleDateString("en-CA");
+const potentiallyOutdated=(values[6].data||[]).filter(t=>{
+const years=(String(t.title||"").match(/20\\d{2}/g)||[]).map(Number);
+return years.some(y=>y<=new Date().getFullYear()-2)||(!!t.last_date&&t.last_date<today);
+}).length;
 ["pending","pdfPending","verified","drafts","published","expired"].forEach((id,i)=>$(id).textContent=values[i]);
+$("staleTasks").textContent=potentiallyOutdated;
 $("updated").textContent="Last refreshed: "+new Date().toLocaleString();
 say("summaryMsg","Live counts loaded from Supabase.");
 }catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
