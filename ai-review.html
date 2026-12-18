@@ -242,15 +242,20 @@ loading=true;
 say("mainMsg","Loading all review records...");
 
 try{
+let all=[];
+let offset=0;
+while(true){
 const {data,error}=await db.from("ai_job_tasks")
 .select("*")
 .in("status",["needs_approval","verified","approved"])
 .order("created_at",{ascending:false})
-.limit(100);
-
+.range(offset,offset+499);
 if(error)throw error;
-
-const all=data||[];
+const batch=data||[];
+all=all.concat(batch);
+if(batch.length<500)break;
+offset+=500;
+}
 
 const processed=all.filter(t=>
 t.status==="approved" &&
@@ -266,11 +271,24 @@ const pending=all.filter(t=>
 t.status==="needs_approval" &&
 t.extracted_data?.pdf_reader?.status==="completed_ocr"
 );
+const waiting=all.filter(t=>
+t.status==="needs_approval" &&
+t.extracted_data?.pdf_reader?.status!=="completed_ocr"
+);
 
 let html="";
 
 html+=`<h2 class="section-title">Pending Human Review (${pending.length})</h2>`;
 html+=pending.length?pending.map(reviewCard).join(""):'<div class="card">No pending OCR tasks.</div>';
+
+html+=`<h2 class="section-title">Waiting for OCR / PDF Processing (${waiting.length})</h2>`;
+html+=waiting.length?waiting.map(t=>`
+<article class="task">
+<h3>${esc(t.title||"Untitled task")}</h3>
+<p class="status">Waiting — No human approval action available yet</p>
+<p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}</p>
+<p>${links(t)}</p>
+</article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
 
 html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
 html+=verified.length?verified.map(reviewCard).join(""):'<div class="card">No verified tasks waiting for Draft creation.</div>';
@@ -283,6 +301,7 @@ $("taskList").innerHTML=html;
 say("mainMsg",
 "Queue refreshed. Pending: "+pending.length+
 " · Verified: "+verified.length+
+" · Waiting OCR: "+waiting.length+
 " · Processed: "+processed.length);
 
 }catch(e){
