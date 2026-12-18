@@ -295,7 +295,7 @@ const root=$("list");
 root.replaceChildren();
 const q=val("adminSearch").toLowerCase();
 const found=rows.filter(j=>
-[j.title,j.department,j.category,j.job_type,j.status]
+[j.title,j.department,j.job_location,j.category,j.job_type,j.status]
 .join(" ").toLowerCase().includes(q)
 );
 
@@ -313,7 +313,7 @@ s.textContent=j.title;
 
 const p=document.createElement("p");
 p.className="muted";
-p.textContent=(j.category||"")+" • "+(j.job_type||"")+" • "+(j.status||"");
+p.textContent=[j.category,j.job_type,j.job_location,j.status].filter(Boolean).join(" • ");
 
 d.append(s,p);
 
@@ -477,10 +477,11 @@ try{
 const id=val("id");
 
 const result=id
-?await db.from("jobs").update(payload).eq("id",id)
-:await db.from("jobs").insert(payload);
+?await db.from("jobs").update(payload).eq("id",id).select("id").maybeSingle()
+:await db.from("jobs").insert(payload).select("id").single();
 
 if(result.error)throw result.error;
+if(!result.data?.id)throw new Error("No job was saved. Check admin permissions and try again.");
 
 clear();
 msg("formMsg","Saved successfully.");
@@ -536,23 +537,25 @@ $("uploadBtn").disabled=false;
 async function deleteJob(id){
 if(!confirm("Permanently delete this update?"))return;
 
-const {error}=await db.from("jobs").delete().eq("id",id);
+const {data,error}=await db.from("jobs").delete().eq("id",id).select("id").maybeSingle();
 
 if(error){
 alert(error.message);
 return;
 }
+if(!data?.id){alert("No job was deleted. Check admin permissions.");return;}
 await load();
 }
 
 async function changeStatus(j){
 const status=j.status==="published"?"draft":"published";
-const {error}=await db.from("jobs").update({status}).eq("id",j.id);
+const {data,error}=await db.from("jobs").update({status}).eq("id",j.id).select("id").maybeSingle();
 
 if(error){
 alert(error.message);
 return;
 }
+if(!data?.id){alert("Status was not changed. Check admin permissions.");return;}
 await load();
 }
 
