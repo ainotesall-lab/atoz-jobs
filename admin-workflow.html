@@ -62,7 +62,12 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <div class="stat"><b id="expired">—</b>Expired Jobs</div>
 <div class="stat"><b id="staleTasks">—</b>Potentially Outdated Tasks</div>
 <div class="stat"><b id="missingDeadline">—</b>Pending Tasks Without Deadline</div>
+<div class="stat"><b id="prechecked">—</b>PDFs Pre-Checked</div>
+<div class="stat"><b id="highConfidence">—</b>High Confidence (AI)</div>
+<div class="stat"><b id="manualReview">—</b>Manual PDF Review</div>
+<div class="stat"><b id="failedChecks">—</b>Failed PDF Checks</div>
 </div>
+<p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
 </div>
 
@@ -169,7 +174,11 @@ count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","draft"
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","published")),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","expired")),
 db.from("ai_job_tasks").select("title,last_date").eq("status","needs_approval").range(0,999),
-count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").is("last_date",null))
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").is("last_date",null)),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").eq("extracted_data->automated_pdf_precheck->>status","completed")),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").eq("extracted_data->automated_pdf_precheck->>risk_level","high_confidence")),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").eq("extracted_data->automated_pdf_precheck->>risk_level","manual_review")),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").eq("extracted_data->automated_pdf_precheck->>status","failed"))
 ]);
 if(values[6].error)throw values[6].error;
 const today=new Date().toLocaleDateString("en-CA");
@@ -180,8 +189,12 @@ return years.some(y=>y<=new Date().getFullYear()-2)||(!!t.last_date&&t.last_date
 ["pending","pdfPending","verified","drafts","published","expired"].forEach((id,i)=>$(id).textContent=values[i]);
 $("staleTasks").textContent=potentiallyOutdated;
 $("missingDeadline").textContent=values[7];
+$("prechecked").textContent=values[8];
+$("highConfidence").textContent=values[9];
+$("manualReview").textContent=values[10];
+$("failedChecks").textContent=values[11];
 $("updated").textContent="Last refreshed: "+new Date().toLocaleString();
-say("summaryMsg","Live counts loaded from Supabase.");
+say("summaryMsg","Live counts loaded from Supabase. AI PDF pre-checks never replace Admin verification.");
 }catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
 finally{loading=false;}
 }
