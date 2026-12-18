@@ -8,44 +8,49 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#e8ecf7;font-family:Arial,sans-serif}
-header{background:#121a30;padding:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{background:#121a30;padding:15px;display:flex;justify-content:space-between;align-items:center}
 main{max-width:1000px;margin:auto;padding:14px}
-.card{background:#141e35;border:1px solid #293653;border-radius:12px;padding:15px;margin:12px 0}
+.card,.task{background:#141e35;border:1px solid #293653;border-radius:12px;padding:15px;margin:12px 0}
+.task{background:#0d1730}
 h2,h3{color:#a9c5ff;margin-top:0}
 .muted{color:#9ba9c5;font-size:13px;line-height:1.5}
 input,textarea{width:100%;padding:11px;margin:6px 0 12px;border-radius:8px;border:1px solid #394866;background:#0c1428;color:white}
-textarea{min-height:85px;resize:vertical}
-button{padding:11px 14px;border:0;border-radius:8px;background:#3478f6;color:white;font-weight:bold;margin:4px 3px 4px 0;cursor:pointer}
-button:disabled{opacity:.4;cursor:not-allowed}
+textarea{min-height:85px}
+button{padding:11px 14px;border:0;border-radius:8px;background:#3478f6;color:white;font-weight:bold;margin:4px 3px;cursor:pointer}
+button:disabled{opacity:.4}
 .green{background:#16875b}.red{background:#b83d4c}
 .hidden{display:none!important}
 .msg{white-space:pre-wrap;font-size:13px;color:#9ed8b8}
 .error{color:#ff9292}
-.task{background:#0d1730;border:1px solid #293653;border-radius:10px;padding:14px;margin:12px 0}
-label{display:block;font-size:13px;color:#c8d5ef}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#080e1d;padding:12px;border-radius:8px;font-size:12px;color:#d5def0}
+label{display:block;font-size:13px;color:#c8d5ef}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#080e1d;padding:12px;border-radius:8px;font-size:12px}
 a{color:#8db5ff}
-.status{font-size:12px;color:#f5ce77}
+.status{font-size:13px;color:#f5ce77}
 .check{display:flex;gap:9px;align-items:flex-start;margin:8px 0}
 .check input{width:auto;margin:2px 0}
+.section-title{margin-top:24px;padding:12px;border-bottom:1px solid #394866}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+
 <header>
-<div><b>NEXORA AI — Human Review</b>
-<div class="muted">Admin verification before Draft creation</div></div>
+<div>
+<b>NEXORA AI — Human Review</b>
+<div class="muted">Admin verification before Draft creation</div>
+</div>
 <button id="logout" class="red hidden">Logout</button>
 </header>
+
 <main>
 <section id="loginBox" class="card">
 <h3>Admin Login</h3>
 <form id="loginForm">
 <label>Email</label>
-<input id="email" type="email" required autocomplete="username">
+<input id="email" type="email" required>
 <label>Password</label>
-<input id="password" type="password" required autocomplete="current-password">
+<input id="password" type="password" required>
 <button type="submit">Login</button>
 </form>
 <p id="loginMsg" class="msg"></p>
@@ -54,12 +59,17 @@ a{color:#8db5ff}
 <section id="dashboard" class="hidden">
 <div class="card">
 <h2>Human Verification Queue</h2>
-<p class="muted">Review OCR against the original official PDF. Saving verification changes the task to Verified. Only then can it be converted into a Draft. Nothing is published automatically.</p>
+<p class="muted">
+Review OCR against the original official PDF.
+Only Admin-verified tasks can move forward.
+No job is published automatically.
+</p>
 <button id="refresh">Refresh Queue</button>
 <a href="ai-control-room.html">AI Control Room</a> ·
 <a href="Admin.html">Admin Dashboard</a>
 <p id="mainMsg" class="msg"></p>
 </div>
+
 <div id="taskList">Loading...</div>
 </section>
 </main>
@@ -69,9 +79,11 @@ a{color:#8db5ff}
 <script>
 (()=>{
 "use strict";
+
 const $=id=>document.getElementById(id);
 const cfg=window.APP_CONFIG||{};
-let db=null,loading=false;
+let db=null;
+let loading=false;
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -93,8 +105,12 @@ async function verifyAdmin(){
 const {data:{user},error}=await db.auth.getUser();
 if(error)throw error;
 if(!user)throw new Error("Please login first.");
-const a=await db.from("admins").select("user_id")
-.eq("user_id",user.id).maybeSingle();
+
+const a=await db.from("admins")
+.select("user_id")
+.eq("user_id",user.id)
+.maybeSingle();
+
 if(a.error)throw a.error;
 if(!a.data)throw new Error("This account is not an admin.");
 }
@@ -112,16 +128,54 @@ await db.auth.signOut();
 }
 }
 
-function card(t){
-const data=t.extracted_data||{};
-const reader=data.pdf_reader||{};
-const att=data.pdf_attachment||{};
+function links(t){
+const source=safeUrl(t.source_url);
+const pdf=safeUrl(t.notification_url);
+return `
+${source?`<a href="${esc(source)}" target="_blank" rel="noopener">Official Announcement</a>`:""}
+${pdf?` · <a href="${esc(pdf)}" target="_blank" rel="noopener">Official PDF</a>`:""}
+`;
+}
+
+function ocrBlock(t){
+const reader=t.extracted_data?.pdf_reader||{};
+return `
+<details>
+<summary>View OCR text (${Number(reader.extracted_text?.length||0)} characters)</summary>
+<pre>${esc(reader.extracted_text||"No OCR text saved.")}</pre>
+</details>`;
+}
+
+function processedCard(t){
+const reader=t.extracted_data?.pdf_reader||{};
+const jobId=t.published_job_id;
+
+return `
+<article class="task">
+<h3>${esc(t.title||"Untitled task")}</h3>
+<p class="status">Previously Processed — Read Only</p>
+<p class="muted">
+Task ID: ${esc(t.id)}<br>
+Task Status: ${esc(t.status)}<br>
+Verification: ${esc(t.verification_status||"Not verified")}<br>
+OCR: ${esc(reader.status||"Not completed")}<br>
+Existing Job ID: ${jobId?esc(jobId):"Not recorded"}
+</p>
+<p>${links(t)}</p>
+${ocrBlock(t)}
+<p class="muted">
+This task has already been processed. No verification or Draft creation action is available here.
+</p>
+</article>`;
+}
+
+function reviewCard(t){
+const reader=t.extracted_data?.pdf_reader||{};
+const att=t.extracted_data?.pdf_attachment||{};
 const ocr=reader.status==="completed_ocr";
 const pdf=att.admin_verified===true&&att.url===t.notification_url;
 const ready=ocr&&pdf;
 const verified=t.status==="verified"&&t.verification_status==="verified";
-const source=safeUrl(t.source_url);
-const pdfUrl=safeUrl(t.notification_url);
 const id=esc(t.id);
 
 return `
@@ -129,19 +183,13 @@ return `
 <h3>${esc(t.title||"Untitled task")}</h3>
 <p class="muted">
 Task ID: ${id}<br>
-Source: ${esc(t.source_name||"-")} ·
-Status: ${esc(t.status)} ·
-OCR: ${esc(reader.status||"Not completed")} ·
+Status: ${esc(t.status)}<br>
+OCR: ${esc(reader.status||"Not completed")}<br>
 PDF: ${pdf?"Admin verified":"Not verified"}
 </p>
-<p>
-${source?`<a href="${esc(source)}" target="_blank" rel="noopener">Open official announcement</a>`:""}
-${pdfUrl?` · <a href="${esc(pdfUrl)}" target="_blank" rel="noopener">Open verified PDF</a>`:""}
-</p>
-<details>
-<summary>View extracted OCR text (${Number(reader.extracted_text?.length||0)} characters)</summary>
-<pre>${esc(reader.extracted_text||"No OCR text saved yet.")}</pre>
-</details>
+
+<p>${links(t)}</p>
+${ocrBlock(t)}
 
 <div class="grid">
 <div>
@@ -149,15 +197,15 @@ ${pdfUrl?` · <a href="${esc(pdfUrl)}" target="_blank" rel="noopener">Open verif
 <input data-field="department" value="${esc(t.department||"")}" ${verified?"disabled":""}>
 </div>
 <div>
-<label>Vacancies (leave blank if not stated)</label>
+<label>Vacancies (leave blank if unknown)</label>
 <input data-field="vacancies" type="number" min="0" step="1" value="${esc(t.vacancies??"")}" ${verified?"disabled":""}>
 </div>
 <div>
-<label>Last Date (leave blank if not stated)</label>
+<label>Last Date</label>
 <input data-field="last_date" type="date" value="${esc(t.last_date||"")}" ${verified?"disabled":""}>
 </div>
 <div>
-<label>Qualification (copy exact wording or leave blank if not stated)</label>
+<label>Qualification</label>
 <input data-field="qualification" value="${esc(t.qualification||"")}" ${verified?"disabled":""}>
 </div>
 </div>
@@ -165,20 +213,23 @@ ${pdfUrl?` · <a href="${esc(pdfUrl)}" target="_blank" rel="noopener">Open verif
 <label>Short Description</label>
 <textarea data-field="short_description" ${verified?"disabled":""}>${esc(t.short_description||"")}</textarea>
 
-<label>Admin verification notes (mention which PDF pages/details you checked)</label>
-<textarea data-field="verification_notes" placeholder="Example: Checked post-wise vacancy table and eligibility on pages 2–5." ${verified?"disabled":""}>${esc(t.verification_notes||"")}</textarea>
+<label>Admin Verification Notes</label>
+<textarea data-field="verification_notes" ${verified?"disabled":""}>${esc(t.verification_notes||"")}</textarea>
 
 ${verified?`
 <p class="status">Human verification completed.</p>
 <button class="green" data-action="approve">Approve to Draft</button>
-`:`
+`:` 
 <label class="check">
 <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
-<span>I personally compared the fields above with the original official PDF. Blank fields mean the detail was not confirmed / not stated.</span>
+<span>I personally compared these details with the original official PDF.</span>
 </label>
 <button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
 `}
-<p class="muted">${ready?"Ready for Admin review.":"To enable review: complete OCR and save the exact official PDF as Admin-verified in AI Control Room."}</p>
+
+<p class="muted">
+${ready?"Ready for Admin review.":"Complete OCR and verify the exact official PDF in AI Control Room."}
+</p>
 <p class="msg" data-message></p>
 </article>`;
 }
@@ -186,25 +237,52 @@ ${verified?`
 async function load(){
 if(loading)return;
 loading=true;
-say("mainMsg","Loading review queue...");
+say("mainMsg","Loading all review records...");
+
 try{
 const {data,error}=await db.from("ai_job_tasks")
 .select("*")
-.in("status",["needs_approval","verified"])
-.order("created_at",{ascending:false}).limit(100);
+.in("status",["needs_approval","verified","approved"])
+.order("created_at",{ascending:false})
+.limit(100);
 
 if(error)throw error;
 
-const items=(data||[]).filter(t=>
-t.status==="verified"||
+const all=data||[];
+
+const processed=all.filter(t=>
+t.status==="approved" &&
 t.extracted_data?.pdf_reader?.status==="completed_ocr"
 );
 
-$("taskList").innerHTML=items.length?
-items.map(card).join(""):
-'<div class="card">No OCR-completed tasks are ready for human review yet. Select and verify the official PDF in AI Control Room, then run PDF Reader AI.</div>';
+const verified=all.filter(t=>
+t.status==="verified" &&
+t.verification_status==="verified"
+);
 
-say("mainMsg","Queue refreshed. "+items.length+" task(s) shown.");
+const pending=all.filter(t=>
+t.status==="needs_approval" &&
+t.extracted_data?.pdf_reader?.status==="completed_ocr"
+);
+
+let html="";
+
+html+=`<h2 class="section-title">Pending Human Review (${pending.length})</h2>`;
+html+=pending.length?pending.map(reviewCard).join(""):'<div class="card">No pending OCR tasks.</div>';
+
+html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
+html+=verified.length?verified.map(reviewCard).join(""):'<div class="card">No verified tasks waiting for Draft creation.</div>';
+
+html+=`<h2 class="section-title">Previously Processed — Read Only (${processed.length})</h2>`;
+html+=processed.length?processed.map(processedCard).join(""):'<div class="card">No previously processed OCR tasks.</div>';
+
+$("taskList").innerHTML=html;
+
+say("mainMsg",
+"Queue refreshed. Pending: "+pending.length+
+" · Verified: "+verified.length+
+" · Processed: "+processed.length);
+
 }catch(e){
 say("mainMsg","Load failed: "+e.message,true);
 }finally{
@@ -216,12 +294,14 @@ async function act(article,action){
 const id=article.dataset.task;
 const btn=article.querySelector('[data-action="'+action+'"]');
 if(btn)btn.disabled=true;
+
 const local=s=>{
 article.querySelector("[data-message]").textContent=s;
 };
 
 try{
 if(action==="verify"){
+
 const field=n=>
 article.querySelector('[data-field="'+n+'"]')?.value?.trim()||"";
 
@@ -232,7 +312,10 @@ if(v!==""&&(!Number.isInteger(Number(v))||Number(v)<0))
 throw new Error("Enter a valid vacancy count or leave blank.");
 
 if(!confirmed)
-throw new Error("Please confirm that you checked the original official PDF.");
+throw new Error("Confirm that you checked the original official PDF.");
+
+if(field("verification_notes").length<10)
+throw new Error("Please enter detailed verification notes (at least 10 characters).");
 
 const {data,error}=await db.rpc("admin_review_ai_task",{
 p_task_id:id,
@@ -248,15 +331,23 @@ p_confirmed:confirmed
 if(error)throw error;
 if(data!==true)throw new Error("Review was not saved.");
 
-local("Human verification saved. Task is now Verified. Refreshing...");
+local("Human verification saved. Task is now Verified.");
 }else{
-if(!confirm("Convert this human-verified task into a Draft job? It will NOT be published."))return;
 
-const {data,error}=await db.rpc("approve_ai_task",{p_task_id:id});
+if(!confirm("Create a Draft from this verified task? It will NOT be published."))
+return;
+
+const {data,error}=await db.rpc("approve_ai_task",{
+p_task_id:id
+});
+
 if(error)throw error;
-local("Approved to Draft. Job ID: "+data+". Not published.");
+
+local("Draft created. Job ID: "+data+". Not published.");
 }
+
 await load();
+
 }catch(e){
 local("Error: "+e.message);
 if(btn)btn.disabled=false;
@@ -266,6 +357,7 @@ if(btn)btn.disabled=false;
 $("loginForm").addEventListener("submit",async e=>{
 e.preventDefault();
 say("loginMsg","Signing in...");
+
 try{
 const {error}=await db.auth.signInWithPassword({
 email:$("email").value.trim(),
@@ -297,13 +389,18 @@ if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY||!window.supabase){
 say("loginMsg","Supabase configuration is missing.");
 return;
 }
-db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+
+db=window.supabase.createClient(
+cfg.SUPABASE_URL,
+cfg.SUPABASE_KEY
+);
+
 const {data:{session}}=await db.auth.getSession();
 if(session)await show();
 }
+
 init();
 })();
 </script>
 </body>
-  </html>
-  
+</html>
