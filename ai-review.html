@@ -280,13 +280,17 @@ t.status==="verified" &&
 t.verification_status==="verified"
 );
 
+const isReviewReady=t=>{
+const reader=t.extracted_data?.pdf_reader||{};
+const att=t.extracted_data?.pdf_attachment||{};
+return ["completed","completed_ocr"].includes(reader.status) &&
+att.admin_verified===true && att.url===t.notification_url;
+};
 const pending=all.filter(t=>
-t.status==="needs_approval" &&
-["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)
+t.status==="needs_approval" && isReviewReady(t)
 );
 const waiting=all.filter(t=>
-t.status==="needs_approval" &&
-!["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)
+t.status==="needs_approval" && !isReviewReady(t)
 );
 
 let html="";
@@ -299,8 +303,9 @@ html+=waiting.length?waiting.map(t=>`
 <article class="task">
 <h3>${esc(t.title||"Untitled task")}</h3>
 ${staleWarning(t)}
-<p class="status">Waiting — No human approval action available yet</p>
-<p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${safeUrl(t.notification_url)||safeUrl(t.extracted_data?.pdf_url)||safeUrl(t.extracted_data?.pdf_attachment?.url)?"PDF link available":"No PDF link recorded"}</p>
+<p class="status">Waiting — Admin PDF verification and current OCR required</p>
+<p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${t.extracted_data?.pdf_attachment?.admin_verified===true&&t.extracted_data?.pdf_attachment?.url===t.notification_url?"Admin verified":"Not Admin verified"}</p>
+${t.extracted_data?.pdf_reader?.status==="completed"&&!isReviewReady(t)?'<p class="status">Legacy extraction detected. Re-run PDF Reader after verifying the exact official PDF.</p>':""}
 <p>${links(t)}</p>
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
 
