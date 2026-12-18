@@ -386,7 +386,7 @@ async function runScannedOcr(id,button){
    corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
    langPath:"https://tessdata.projectnaptha.com/4.0.0"
   });
-  let output=[];
+  let output=[];let pagesProcessed=0;
   for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
    sayStatus("Recognizing page "+pageNo+" of "+pdf.numPages+"...");
    const page=await pdf.getPage(pageNo);
@@ -405,7 +405,7 @@ async function runScannedOcr(id,button){
    throw new Error("OCR found too little readable text. Check the scan quality and PDF.");
   sayStatus("Saving OCR text for Admin review...");
   const {data:saved,error:saveError}=await db.rpc("admin_save_scanned_ocr",{
-   p_task_id:id,p_pdf_url:task.notification_url,p_extracted_text:extracted,p_pages:pdf.numPages
+   p_task_id:id,p_pdf_url:task.notification_url,p_extracted_text:extracted,p_pages:pagesProcessed
   });
   if(saveError)throw saveError;
   if(saved!==true)throw new Error("OCR text was not saved.");
