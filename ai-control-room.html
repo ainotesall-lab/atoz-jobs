@@ -334,7 +334,12 @@ async function saveVerifiedPdf(id){
 async function updateTask(id,action){
  if(action==="save-pdf"){await saveVerifiedPdf(id);return;}
  if(action==="approve"&&!confirm("Have you checked that this PDF belongs to this exact recruitment? Approve to Draft? It will NOT be published automatically."))return;
- if(action==="reject"&&!confirm("Reject this task?"))return;
+ let rejectionReason="";
+ if(action==="reject"){
+  rejectionReason=prompt("Enter a clear rejection reason (minimum 10 characters):")||"";
+  if(rejectionReason.trim().length<10){msg("mainMsg","Rejection cancelled. Enter a reason of at least 10 characters.",true);return;}
+  if(!confirm("Reject this task? It will remain unpublished."))return;
+ }
  try{
   const {data:task,error:readError}=await db.from("ai_job_tasks")
    .select("id,status,notification_url,extracted_data").eq("id",id).maybeSingle();
@@ -348,11 +353,12 @@ async function updateTask(id,action){
    if(error)throw error;
    msg("mainMsg","Approved to Draft. Open Admin Panel to review and publish manually.");
   }else{
-   const {error}=await db.from("ai_job_tasks").update({
-    status:"rejected",updated_at:new Date().toISOString()
-   }).eq("id",id).eq("status","needs_approval");
+   const {data,error}=await db.rpc("reject_ai_task",{
+    p_task_id:id,p_reason:rejectionReason.trim()
+   });
    if(error)throw error;
-   msg("mainMsg","Task rejected.");
+   if(data!==true)throw new Error("Rejection was not saved.");
+   msg("mainMsg","Task rejected with reason and kept unpublished.");
   }
   await loadDashboard();
  }catch(e){msg("mainMsg","Task action failed: "+e.message,true);}
