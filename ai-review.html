@@ -183,6 +183,7 @@ return `
 <h3>${esc(t.title||"Untitled task")}</h3>
 <p class="muted">
 Task ID: ${id}<br>
+Category: ${esc(t.category||"latest_jobs")}<br>
 Status: ${esc(t.status)}<br>
 OCR: ${esc(reader.status||"Not completed")}<br>
 PDF: ${pdf?"Admin verified":"Not verified"}
