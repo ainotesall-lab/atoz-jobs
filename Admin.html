@@ -111,6 +111,10 @@ textarea{min-height:100px}
 
 <div class="grid">
 <div>
+<label>Job Location / State</label>
+<input id="jobLocation" maxlength="160" placeholder="India, Telangana, Hyderabad, All India">
+</div>
+<div>
 <label>Website Section</label>
 <select id="jobType">
 <option value="latest_jobs">Latest Jobs</option>
@@ -338,6 +342,7 @@ root.append(d);
 
 const map={
 department:"department",
+jobLocation:"job_location",
 category:"category",
 jobType:"job_type",
 qualification:"qualification",
@@ -442,6 +447,7 @@ const payload={
 title,
 post_details:postDetails,
 department:val("department"),
+job_location:val("jobLocation")||null,
 category:val("category"),
 job_type:val("jobType"),
 qualification:val("qualification"),
