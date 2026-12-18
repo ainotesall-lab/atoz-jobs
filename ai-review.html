@@ -221,14 +221,14 @@ ${ocrBlock(t)}
 ${verified?`
 <p class="status">Human verification completed.</p>
 <button class="green" data-action="approve">Approve to Draft</button>
-<button class="danger" data-action="reject">Reject Task</button>
+<button class="red" data-action="reject">Reject Task</button>
 `:` 
 <label class="check">
 <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
 <span>I personally compared these details with the original official PDF.</span>
 </label>
 <button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
-<button class="danger" data-action="reject">Reject Task</button>
+<button class="red" data-action="reject">Reject Task</button>
 `}
 
 <p class="muted">
@@ -325,9 +325,9 @@ article.querySelector("[data-message]").textContent=s;
 try{
 if(action==="reject"){
  const reason=prompt("Why are you rejecting this recruitment/update? Enter a clear reason (minimum 10 characters):");
- if(reason===null)return;
+ if(reason===null){if(btn)btn.disabled=false;return;}
  if(reason.trim().length<10)throw new Error("Rejection reason must be at least 10 characters.");
- if(!confirm("Reject this task? It will remain unpublished."))return;
+ if(!confirm("Reject this task? It will remain unpublished.")){if(btn)btn.disabled=false;return;}
  const {data,error}=await db.rpc("reject_ai_task",{p_task_id:id,p_reason:reason.trim()});
  if(error)throw error;
  if(data!==true)throw new Error("Rejection was not saved.");
@@ -366,8 +366,10 @@ if(data!==true)throw new Error("Review was not saved.");
 local("Human verification saved. Task is now Verified.");
 }else{
 
-if(!confirm("Create a Draft from this verified task? It will NOT be published."))
+if(!confirm("Create a Draft from this verified task? It will NOT be published.")){
+if(btn)btn.disabled=false;
 return;
+}
 
 const {data,error}=await db.rpc("approve_ai_task",{
 p_task_id:id
