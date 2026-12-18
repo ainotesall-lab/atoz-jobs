@@ -1,34 +1,212 @@
 <!doctype html>
-<html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102b55"><title>Admin Daily Workflow | A to Z Job Updates</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b55">
+<title>Admin Daily Workflow | A to Z Job Updates</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#17233c;font-family:Arial,sans-serif}header{background:linear-gradient(120deg,#102b55,#205b9a);color:white;padding:18px}header div,main{max-width:950px;margin:auto}header a{color:white;margin-right:14px}main{padding:14px}.card{background:white;border:1px solid #e1e7f0;border-radius:12px;padding:16px;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.stat{text-align:center;background:#f8faff;border-radius:9px;padding:13px}.stat b{display:block;font-size:25px;color:#174b87}.task{padding:13px 0;border-bottom:1px solid #e1e7f0}.task:last-child{border:0}.task label{display:flex;gap:10px;align-items:flex-start;line-height:1.45}.task input{margin-top:3px;width:18px;height:18px}.muted{color:#69758a;font-size:13px;line-height:1.5}.btn{border:0;border-radius:7px;padding:10px 14px;background:#174b87;color:white;font-weight:bold;margin:4px 4px 4px 0}input[type=email],input[type=password]{width:100%;padding:11px;border:1px solid #ccd6e4;border-radius:7px;margin:6px 0 12px}.hidden{display:none!important}.good{color:#16834e}.warn{color:#a86b00}@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
-</style></head><body>
-<header><div><h2 style="margin:0 0 8px">🗓️ Admin Daily Workflow</h2><a href="Admin.html">Admin Panel</a><a href="ai-review.html">AI Human Review</a><a href="ai-control-room.html">AI Control Room</a><a href="index.html">Public Website</a></div></header>
+:root{--navy:#102b55;--blue:#174b87;--bg:#f2f5fa;--ink:#17233c;--muted:#69758a;--line:#e1e7f0;--green:#16834e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#102b55,#205b9a);color:#fff;padding:16px}
+header .in,main{max-width:1150px;margin:auto}header .in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0 0 5px}header a{color:#fff;margin-right:12px}
+main{padding:14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+label{display:block;font-weight:bold;font-size:13px;margin:10px 0 5px}
+input{width:100%;padding:12px;border:1px solid #ccd6e4;border-radius:8px;margin:5px 0 12px;font:inherit}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(--blue)}.logout{background:#b83d4c}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:13px;text-align:center}
+.stat b{display:block;font-size:25px;color:var(--blue);margin-bottom:4px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:5px 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{white-space:nowrap;background:#e5ebf4;color:#25456f}.tab.active{background:var(--blue);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panelHead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panelHead h2{font-size:17px;margin:0}.panel iframe{width:100%;height:78vh;min-height:650px;border:0;background:white;display:block}
+.task{padding:11px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}
+.task label{display:flex;gap:10px;align-items:flex-start;font-weight:normal;line-height:1.45;margin:0}
+.task input{width:18px;height:18px;margin:2px 0 0;flex:none}
+#login{max-width:440px;margin:45px auto}.status{font-weight:bold;color:var(--green)}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:10px 5px}.stat b{font-size:21px}.panel iframe{height:75vh;min-height:620px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div><h1>Admin Daily Workflow</h1><div class="muted" style="color:#dce8fa">A to Z Job Updates · Central Admin Workspace</div></div>
+<div><a href="index.html" target="_blank" rel="noopener">Public Website</a><button id="logoutTop" class="logout hidden">Logout</button></div>
+</div></header>
 <main>
-<section id="login" class="card"><h3>Admin Login</h3><form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><button class="btn">Login</button></form><p id="loginMsg" class="muted"></p></section>
-<section id="dash" class="hidden">
-<div class="card"><h3>Today's Live Summary</h3><div class="stats"><div class="stat"><b id="pending">—</b>AI Pending</div><div class="stat"><b id="pdf">—</b>Pending PDF links</div><div class="stat"><b id="verified">—</b>Admin Verified PDFs</div><div class="stat"><b id="published">—</b>Published Jobs</div></div><p id="summary" class="muted">Loading...</p><button class="btn" id="refresh">Refresh Summary</button><button class="btn" id="logout">Logout</button></div>
-<div class="card"><h3>Daily Admin Checklist</h3><p class="muted">ఈ checklist ఈరోజు మీ browser లో save అవుతుంది. Live counts Supabase నుంచి వస్తాయి.</p><div id="checks"></div><p id="progress" class="good"></p><button class="btn" id="reset">Reset Today's Checklist</button></div>
-<div class="card"><h3>Review & Publish Safety</h3><ol><li>Official department website/source నిజమో చూడండి.</li><li>Original notification PDF తెరిచి post name, vacancies, qualification, age, fee, dates verify చేయండి.</li><li>PDF లో లేని deadline లేదా vacancy ఊహించి నమోదు చేయవద్దు.</li><li>AI Review లో మీరు నిజంగా పరిశీలించిన PDF మాత్రమే verify చేయండి.</li><li>Verified item ను Draft గా తీసుకుని పూర్తి వివరాలు సరిచూడండి.</li><li>Apply URL, PDF URL, mobile public page పరీక్షించిన తర్వాత మాత్రమే Publish చేయండి.</li></ol><p class="muted">AI స్వయంగా approve లేదా publish చేయదు. Admin నిర్ణయం తప్పనిసరి.</p></div>
-</section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="Config.js"></script>
+<section id="login" class="card">
+<h2>Admin Login</h2>
+<form id="loginForm">
+<label for="email">Email</label><input id="email" type="email" required autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" required autocomplete="current-password">
+<button id="loginBtn" type="submit">Login</button>
+</form><p id="loginMsg" class="muted"></p>
+</section>
+
+<section id="workspace" class="hidden">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<div><h2 style="margin:0 0 5px">Today's Admin Overview</h2><p id="updated" class="muted">Loading live data...</p></div>
+<button id="refresh" class="secondary">Refresh Overview</button>
+</div>
+<div class="stats" style="margin-top:14px">
+<div class="stat"><b id="pending">—</b>AI Pending Review</div>
+<div class="stat"><b id="pdfPending">—</b>Pending PDF Links</div>
+<div class="stat"><b id="verified">—</b>Admin-Verified PDFs</div>
+<div class="stat"><b id="drafts">—</b>Draft Jobs</div>
+<div class="stat"><b id="published">—</b>Published Jobs</div>
+<div class="stat"><b id="expired">—</b>Expired Jobs</div>
+</div>
+<p id="summaryMsg" class="muted"></p>
+</div>
+
+<nav class="tabs" aria-label="Admin workspace sections">
+<button class="tab active" data-tab="overview">Daily Checklist</button>
+<button class="tab" data-tab="jobs">Job Management</button>
+<button class="tab" data-tab="review">AI Human Review</button>
+<button class="tab" data-tab="control">AI Control Room</button>
+</nav>
+
+<section id="view-overview" class="card">
+<h2>Daily Admin Checklist</h2>
+<p class="muted">Track your daily work here. Checklist progress is saved on this device for today.</p>
+<div id="checks"></div>
+<p id="progress" class="status"></p>
+<button id="reset" class="secondary">Reset Today's Checklist</button>
+<div class="card" style="background:#f8faff;margin-top:16px">
+<h3 style="margin-top:0">Recommended Daily Order</h3>
+<ol>
+<li>Check AI Automation and recent errors in AI Control Room.</li>
+<li>Review new recruitment tasks and original official PDFs.</li>
+<li>Run PDF Reader or scanned PDF OCR only for eligible Admin-verified PDFs.</li>
+<li>Complete Human Review only after comparing details with the original notice.</li>
+<li>Review created Drafts, correct details, and test links.</li>
+<li>Publish only after final manual checks; verify the public website.</li>
+<li>Check expired jobs, duplicates, and failed PDF items.</li>
+</ol>
+<p class="muted">AI discovery and extraction do not approve or publish jobs automatically. Admin review remains required.</p>
+</div>
+</section>
+
+<section id="view-jobs" class="panel hidden">
+<div class="panelHead"><h2>Job Management</h2><span class="muted">Add, edit, delete, draft and publish jobs</span></div>
+<iframe id="frame-jobs" title="Job Management" loading="lazy"></iframe>
+</section>
+<section id="view-review" class="panel hidden">
+<div class="panelHead"><h2>AI Human Review</h2><span class="muted">Verify, approve to Draft, or reject</span></div>
+<iframe id="frame-review" title="AI Human Review" loading="lazy"></iframe>
+</section>
+<section id="view-control" class="panel hidden">
+<div class="panelHead"><h2>AI Control Room</h2><span class="muted">Automation, PDF Reader, OCR, sources, queue and activity logs</span></div>
+<iframe id="frame-control" title="AI Control Room" loading="lazy"></iframe>
+</section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="Config.js"></script>
 <script>
-(()=>{'use strict';const $=id=>document.getElementById(id);const cfg=window.APP_CONFIG||{};let db=null;
-const tasks=['Automation & Control Room లో latest run success ఉందో చూడండి.','AI Review లో కొత్త Pending / Waiting items పరిశీలించండి.','ప్రతి job కి official source మరియు original PDF తెరిచి verify చేయండి.','Qualification, age, vacancies, fee, last date సరిచూడండి.','Apply URL మరియు Notification PDF link పనిచేస్తున్నాయో పరీక్షించండి.','Verified jobs ను Draft గా తీసుకుని పూర్తి వివరాలు సరిచూడండి.','సరైన jobs మాత్రమే Publish చేసి public website లో కనిపిస్తున్నాయో చూడండి.','Expired / duplicate / incorrect jobs ను సరిచూడండి.'];
-const key='atoz_admin_daily_'+new Date().toLocaleDateString('en-CA');
-function checklist(){let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}$('checks').replaceChildren();tasks.forEach((t,i)=>{const row=document.createElement('div');row.className='task';const label=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!saved[i];cb.addEventListener('change',()=>{saved[i]=cb.checked;localStorage.setItem(key,JSON.stringify(saved));progress()});const span=document.createElement('span');span.textContent=t;label.append(cb,span);row.append(label);$('checks').append(row)});progress()}
-function progress(){const saved=JSON.parse(localStorage.getItem(key)||'{}');const n=tasks.filter((_,i)=>saved[i]).length;$('progress').textContent=n+'/'+tasks.length+' పనులు పూర్తయ్యాయి.'}
-async function verify(){const {data:{user},error}=await db.auth.getUser();if(error)throw error;if(!user)throw new Error('Login required');const a=await db.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();if(a.error)throw a.error;if(!a.data)throw new Error('ఈ account Admin కాదు.');$('login').classList.add('hidden');$('dash').classList.remove('hidden');checklist();await refresh()}
-async function refresh(){ $('summary').textContent='Live summary loading...';try{const [p,v,a,j]=await Promise.all([
-db.from('ai_job_tasks').select('id',{count:'exact',head:true}).eq('status','needs_approval'),
-db.from('ai_job_tasks').select('id',{count:'exact',head:true}).eq('status','needs_approval').not('notification_url','is',null),
-db.from('ai_job_tasks').select('id',{count:'exact',head:true}).contains('extracted_data',{pdf_attachment:{admin_verified:true}}),
-db.from('jobs').select('id',{count:'exact',head:true}).eq('status','published')]);
-for(const x of [p,v,a,j])if(x.error)throw x.error;
-$('pending').textContent=p.count??0;$('pdf').textContent=v.count??0;$('verified').textContent=a.count??0;$('published').textContent=j.count??0;$('summary').textContent='Live data updated: '+new Date().toLocaleString();}
-catch(e){$('summary').textContent='Summary error: '+e.message+' — permissions/schema verify చేయాలి.'}}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='Signing in...';try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await verify()}catch(x){$('loginMsg').textContent=x.message}});
-$('refresh').onclick=refresh;$('logout').onclick=async()=>{await db.auth.signOut();location.reload()};$('reset').onclick=()=>{if(confirm('ఈరోజు checklist reset చేయాలా?')){localStorage.removeItem(key);checklist()}};
-async function init(){if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY||!window.supabase){$('loginMsg').textContent='Supabase Config missing.';return}db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);const {data:{session}}=await db.auth.getSession();if(session)try{await verify()}catch(e){$('loginMsg').textContent=e.message;await db.auth.signOut()}}init();
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id),cfg=window.APP_CONFIG||{};
+let db=null,loading=false;
+const tasks=[
+"Check the latest automation and pipeline status.",
+"Review new AI-discovered recruitment tasks.",
+"Open the official recruitment source and original notification PDF.",
+"Verify post names, vacancies, qualification, age, fees and dates.",
+"Confirm that the Apply URL and Notification PDF link work.",
+"Run PDF Reader or scanned PDF OCR when the PDF is eligible.",
+"Complete human verification only after checking the original PDF.",
+"Review each created Draft and correct all job details.",
+"Publish only after final manual checks; confirm it appears on the public site.",
+"Check expired jobs, duplicates, rejected tasks and failed PDF items."
+];
+const today=new Date().toLocaleDateString("en-CA"),storeKey="atoz_admin_daily_v3_"+today;
+function say(id,message,bad){$(id).textContent=message;$(id).style.color=bad?"#b83d4c":"";}
+function checklist(){
+let saved={};try{saved=JSON.parse(localStorage.getItem(storeKey)||"{}");}catch{}
+const root=$("checks");root.replaceChildren();
+tasks.forEach((task,i)=>{
+const row=document.createElement("div");row.className="task";
+const label=document.createElement("label"),cb=document.createElement("input"),span=document.createElement("span");
+cb.type="checkbox";cb.checked=!!saved[i];
+cb.addEventListener("change",()=>{saved[i]=cb.checked;localStorage.setItem(storeKey,JSON.stringify(saved));progress();});
+span.textContent=task;label.append(cb,span);row.append(label);root.append(row);
+});
+progress();
+}
+function progress(){
+let saved={};try{saved=JSON.parse(localStorage.getItem(storeKey)||"{}");}catch{}
+const done=tasks.filter((_,i)=>saved[i]).length;
+$("progress").textContent=done+" of "+tasks.length+" tasks completed today.";
+}
+async function verifyAdmin(){
+const {data:{user},error}=await db.auth.getUser();if(error)throw error;
+if(!user)throw new Error("Please sign in.");
+const a=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admin.");
+}
+async function showWorkspace(){
+await verifyAdmin();
+$("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
+checklist();await refreshOverview();
+}
+async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
+async function refreshOverview(){
+if(loading)return;loading=true;say("summaryMsg","Refreshing live counts...");
+try{
+const values=await Promise.all([
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval")),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").not("notification_url","is",null)),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).contains("extracted_data",{pdf_attachment:{admin_verified:true}})),
+count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","draft")),
+count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","published")),
+count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","expired"))
+]);
+["pending","pdfPending","verified","drafts","published","expired"].forEach((id,i)=>$(id).textContent=values[i]);
+$("updated").textContent="Last refreshed: "+new Date().toLocaleString();
+say("summaryMsg","Live counts loaded from Supabase.");
+}catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
+finally{loading=false;}
+}
+const pages={jobs:"Admin.html",review:"ai-review.html",control:"ai-control-room.html"};
+function openTab(tab){
+document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+["overview","jobs","review","control"].forEach(name=>{
+$("view-"+name).classList.toggle("hidden",name!==tab);
+});
+if(tab!=="overview"){
+const frame=$("frame-"+tab);
+if(!frame.src||frame.src==="about:blank")frame.src=pages[tab];
+}
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>openTab(b.dataset.tab)));
+$("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();$("loginBtn").disabled=true;say("loginMsg","Signing in...");
+try{
+const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+if(error)throw error;await showWorkspace();
+}catch(err){say("loginMsg",err.message,true);}
+finally{$("loginBtn").disabled=false;}
+});
+$("refresh").addEventListener("click",refreshOverview);
+$("reset").addEventListener("click",()=>{if(confirm("Reset today's checklist?")){localStorage.removeItem(storeKey);checklist();}});
+async function logout(){await db.auth.signOut();location.reload();}
+$("logoutTop").addEventListener("click",logout);
+if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY||!window.supabase){
+say("loginMsg","Supabase configuration is missing. Check Config.js.",true);
+}else{
+db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+db.auth.getSession().then(async({data,error})=>{
+if(error){say("loginMsg",error.message,true);return;}
+if(data.session){try{await showWorkspace();}catch(e){say("loginMsg",e.message,true);await db.auth.signOut();}}
+});
+}
 })();
-</script></body></html>
+</script>
+</body>
+</html>
