@@ -172,7 +172,7 @@ db.from("ai_job_tasks").select("title,last_date").eq("status","needs_approval").
 if(values[6].error)throw values[6].error;
 const today=new Date().toLocaleDateString("en-CA");
 const potentiallyOutdated=(values[6].data||[]).filter(t=>{
-const years=(String(t.title||"").match(/20\\d{2}/g)||[]).map(Number);
+const years=(String(t.title||"").match(/20\d{2}/g)||[]).map(Number);
 return years.some(y=>y<=new Date().getFullYear()-2)||(!!t.last_date&&t.last_date<today);
 }).length;
 ["pending","pdfPending","verified","drafts","published","expired"].forEach((id,i)=>$(id).textContent=values[i]);
