@@ -130,7 +130,7 @@ await db.auth.signOut();
 
 function links(t){
 const source=safeUrl(t.source_url);
-const pdf=safeUrl(t.notification_url);
+const pdf=safeUrl(t.notification_url)||safeUrl(t.extracted_data?.pdf_url)||safeUrl(t.extracted_data?.pdf_attachment?.url);
 return `
 ${source?`<a href="${esc(source)}" target="_blank" rel="noopener">Official Announcement</a>`:""}
 ${pdf?` · <a href="${esc(pdf)}" target="_blank" rel="noopener">Official PDF</a>`:""}
@@ -173,7 +173,7 @@ This task has already been processed. No verification or Draft creation action i
 function reviewCard(t){
 const reader=t.extracted_data?.pdf_reader||{};
 const att=t.extracted_data?.pdf_attachment||{};
-const ocr=reader.status==="completed_ocr";
+const ocr=["completed","completed_ocr"].includes(reader.status);
 const pdf=att.admin_verified===true&&att.url===t.notification_url;
 const ready=ocr&&pdf;
 const verified=t.status==="verified"&&t.verification_status==="verified";
@@ -259,7 +259,7 @@ offset+=500;
 
 const processed=all.filter(t=>
 t.status==="approved" &&
-t.extracted_data?.pdf_reader?.status==="completed_ocr"
+["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)
 );
 
 const verified=all.filter(t=>
@@ -269,11 +269,11 @@ t.verification_status==="verified"
 
 const pending=all.filter(t=>
 t.status==="needs_approval" &&
-t.extracted_data?.pdf_reader?.status==="completed_ocr"
+["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)
 );
 const waiting=all.filter(t=>
 t.status==="needs_approval" &&
-t.extracted_data?.pdf_reader?.status!=="completed_ocr"
+!["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)
 );
 
 let html="";
@@ -286,7 +286,7 @@ html+=waiting.length?waiting.map(t=>`
 <article class="task">
 <h3>${esc(t.title||"Untitled task")}</h3>
 <p class="status">Waiting — No human approval action available yet</p>
-<p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}</p>
+<p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${safeUrl(t.notification_url)||safeUrl(t.extracted_data?.pdf_url)||safeUrl(t.extracted_data?.pdf_attachment?.url)?"PDF link available":"No PDF link recorded"}</p>
 <p>${links(t)}</p>
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
 
