@@ -164,12 +164,12 @@ try{
 const values=await Promise.all([
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval")),
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").not("notification_url","is",null)),
-count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").is("last_date",null)),
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).contains("extracted_data",{pdf_attachment:{admin_verified:true}})),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","draft")),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","published")),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","expired")),
-db.from("ai_job_tasks").select("title,last_date").eq("status","needs_approval").range(0,999)
+db.from("ai_job_tasks").select("title,last_date").eq("status","needs_approval").range(0,999),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").is("last_date",null))
 ]);
 if(values[6].error)throw values[6].error;
 const today=new Date().toLocaleDateString("en-CA");
