@@ -156,6 +156,25 @@ return `
 </details>`;
 }
 
+function precheckBlock(t){
+const p=t.extracted_data?.automated_pdf_precheck;
+if(!p)return '<p class="muted">Automated PDF pre-check: Not run yet.</p>';
+const risk=String(p.risk_level||"manual_review").replace(/_/g," ").toUpperCase();
+const tone=p.risk_level==="high_confidence"?"#8de0b4":p.risk_level==="suspicious"?"#ff9292":"#f5ce77";
+const warnings=Array.isArray(p.warnings)?p.warnings:[];
+const checks=p.checks||{};
+return `
+<div class="card" style="margin:10px 0;padding:12px">
+<b>Automated PDF Pre-Check</b>
+<p style="color:${tone};font-weight:bold;margin:7px 0">${esc(risk)} · Score ${esc(p.score??"—")}/100</p>
+<p class="muted">Status: ${esc(p.status||"unknown")} · Checked: ${esc(p.checked_at||"—")}<br>
+PDF signature: ${checks.pdf_signature_valid===true?"Passed":"Not confirmed"} · Official domain: ${checks.https_official_domain===true?"Passed":"Not confirmed"} · Readable text: ${checks.readable_text_found===true?"Yes":"No / OCR may be needed"} · Pages: ${esc(checks.pages??"—")}</p>
+${warnings.length?`<ul class="muted">${warnings.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
+${p.error?`<p class="error">${esc(p.error)}</p>`:""}
+<p class="muted">This is a preliminary automated check, not proof of authenticity. Admin must verify the original official notice.</p>
+</div>`;
+}
+
 function processedCard(t){
 const reader=t.extracted_data?.pdf_reader||{};
 const jobId=t.published_job_id;
@@ -173,6 +192,7 @@ OCR: ${esc(reader.status||"Not completed")}<br>
 Existing Job ID: ${jobId?esc(jobId):"Not recorded"}
 </p>
 <p>${links(t)}</p>
+${precheckBlock(t)}
 ${ocrBlock(t)}
 <p class="muted">
 This task has already been processed. No verification or Draft creation action is available here.
@@ -202,6 +222,7 @@ PDF: ${pdf?"Admin verified":"Not verified"}
 </p>
 
 <p>${links(t)}</p>
+${precheckBlock(t)}
 ${ocrBlock(t)}
 
 <div class="grid">
@@ -307,6 +328,7 @@ ${staleWarning(t)}
 <p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${t.extracted_data?.pdf_attachment?.admin_verified===true&&t.extracted_data?.pdf_attachment?.url===t.notification_url?"Admin verified":"Not Admin verified"}</p>
 ${t.extracted_data?.pdf_reader?.status==="completed"&&!isReviewReady(t)?'<p class="status">Legacy extraction detected. Re-run PDF Reader after verifying the exact official PDF.</p>':""}
 <p>${links(t)}</p>
+${precheckBlock(t)}
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
 
 html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
