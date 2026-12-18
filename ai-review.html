@@ -129,6 +129,15 @@ await db.auth.signOut();
 }
 }
 
+function staleWarning(t){
+const years=(String(t.title||"").match(/20\\d{2}/g)||[]).map(Number);
+const oldYear=years.some(y=>y<=new Date().getFullYear()-2);
+const expired=!!t.last_date && t.last_date<new Date().toISOString().slice(0,10);
+if(!oldYear&&!expired)return "";
+const reasons=[oldYear?"old year in title":"",expired?"deadline has passed":""].filter(Boolean).join(" · ");
+return '<p class="status">⚠ Potentially outdated — '+esc(reasons)+'. Check the official notice before taking action.</p>';
+}
+
 function links(t){
 const source=safeUrl(t.source_url);
 const pdf=safeUrl(t.notification_url)||safeUrl(t.extracted_data?.pdf_url)||safeUrl(t.extracted_data?.pdf_attachment?.url);
@@ -183,6 +192,7 @@ const id=esc(t.id);
 return `
 <article class="task" data-task="${id}">
 <h3>${esc(t.title||"Untitled task")}</h3>
+${staleWarning(t)}
 <p class="muted">
 Task ID: ${id}<br>
 Category: ${esc(t.category||"latest_jobs")}<br>
@@ -288,6 +298,7 @@ html+=`<h2 class="section-title">Waiting for OCR / PDF Processing (${waiting.len
 html+=waiting.length?waiting.map(t=>`
 <article class="task">
 <h3>${esc(t.title||"Untitled task")}</h3>
+${staleWarning(t)}
 <p class="status">Waiting — No human approval action available yet</p>
 <p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${safeUrl(t.notification_url)||safeUrl(t.extracted_data?.pdf_url)||safeUrl(t.extracted_data?.pdf_attachment?.url)?"PDF link available":"No PDF link recorded"}</p>
 <p>${links(t)}</p>
