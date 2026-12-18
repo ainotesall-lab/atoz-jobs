@@ -316,7 +316,7 @@ function renderSources(sources){
   const url=safeUrl(s.source_url);
   return `<div class="agent"><b>${esc(s.name)}</b><br>
    ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:""}
-   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"} | Monitoring: ${s.monitoring_enabled?"On":"Off"}<br>Priority: ${esc(s.priority??"-")} | Last checked: ${esc(date(s.last_checked_at))}<br>Consecutive failures: <span class="${(s.consecutive_failures||0)>0?"bad":"good"}">${esc(s.consecutive_failures??0)}</span>${s.last_error?`<br><span class="bad">Last error: ${esc(s.last_error)}</span>`:""}</p>
+   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"} | Monitoring: ${s.monitoring_enabled?"On":"Off"}<br>Priority: ${esc(s.priority??"-")} | Last checked: ${esc(date(s.last_checked_at))}<br>Health: ${!s.is_active?"Inactive":!s.monitoring_enabled?"Monitoring off":!s.last_checked_at||!Number.isFinite(new Date(s.last_checked_at).getTime())||Date.now()-new Date(s.last_checked_at).getTime()>86400000?"Check overdue":(Number(s.consecutive_failures)||0)>0?"Failures detected":"No recent errors"}<br>Consecutive failures: <span class="${(s.consecutive_failures||0)>0?"bad":"good"}">${esc(s.consecutive_failures??0)}</span>${s.last_error?`<br><span class="bad">Last error: ${esc(s.last_error)}</span>`:""}</p>
    <button class="secondary" data-action="toggle-source" data-id="${esc(s.id)}" data-active="${s.is_active}">
    ${s.is_active?"Deactivate":"Activate"}</button></div>`;
  }).join(""):"No sources added yet.";
