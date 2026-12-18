@@ -547,7 +547,7 @@ $("logout").addEventListener("click",logout);
 $("logoutTop").addEventListener("click",logout);
 
 if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){
- msg("loginMsg","Config.js లో Supabase URL లేదా public key లేదు.",true);
+ msg("loginMsg","Config.js is missing the Supabase URL or public key.",true);
 }else{
  db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
  db.auth.getSession().then(({data,error})=>{
