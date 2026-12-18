@@ -156,6 +156,7 @@ return `
 <p class="status">Previously Processed — Read Only</p>
 <p class="muted">
 Task ID: ${esc(t.id)}<br>
+Category: ${esc(t.category||"latest_jobs")}<br>
 Task Status: ${esc(t.status)}<br>
 Verification: ${esc(t.verification_status||"Not verified")}<br>
 OCR: ${esc(reader.status||"Not completed")}<br>
