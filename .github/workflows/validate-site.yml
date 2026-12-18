@@ -1,0 +1,55 @@
+name: Validate Website
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate website files and scripts
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const required = ['index.html', 'Admin.html', 'admin-workflow.html', 'ai-review.html', 'ai-control-room.html', 'Config.js'];
+          const errors = [];
+          for (const file of required) {
+            if (!fs.existsSync(file)) errors.push('Missing required file: ' + file);
+          }
+          const htmlFiles = fs.readdirSync('.').filter(f => f.endsWith('.html'));
+          for (const file of htmlFiles) {
+            const html = fs.readFileSync(file, 'utf8');
+            for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+              if (/\bsrc\s*=/.test(match[1]) || !match[2].trim()) continue;
+              try { new Function(match[2]); }
+              catch (error) { errors.push(file + ' inline script: ' + error.message); }
+            }
+            for (const match of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) {
+              const target = match[1].trim();
+              if (!target || /^(?:https?:|mailto:|tel:|javascript:|data:|#|\/\/)/i.test(target)) continue;
+              const clean = decodeURIComponent(target.split(/[?#]/)[0]);
+              if (!clean) continue;
+              const resolved = path.resolve(path.dirname(file), clean);
+              if (!fs.existsSync(resolved)) errors.push(file + ' references missing local file: ' + target);
+            }
+          }
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exit(1);
+          }
+          console.log('Validated ' + required.length + ' required files and ' + htmlFiles.length + ' HTML pages.');
+          console.log('Inline JavaScript syntax and local file references passed.');
+          NODE
