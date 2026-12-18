@@ -24,6 +24,7 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const path = require('path');
+          const { spawnSync } = require('child_process');
           const required = ['index.html', 'Admin.html', 'admin-workflow.html', 'ai-review.html', 'ai-control-room.html', 'Config.js'];
           const errors = [];
           for (const file of required) {
@@ -33,14 +34,21 @@ jobs:
           for (const file of htmlFiles) {
             const html = fs.readFileSync(file, 'utf8');
             for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-              if (/\bsrc\s*=/.test(match[1]) || !match[2].trim()) continue;
-              try { new Function(match[2]); }
-              catch (error) { errors.push(file + ' inline script: ' + error.message); }
+              const attrs = match[1];
+              const code = match[2].trim();
+              if (/\bsrc\s*=/.test(attrs) || !code) continue;
+              const type = (attrs.match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || 'text/javascript';
+              if (!/(?:java|ecma)script|module/i.test(type)) continue;
+              const moduleMode = /\btype\s*=\s*["']module["']/i.test(attrs);
+              const check = spawnSync(process.execPath, ['--check', ...(moduleMode ? ['--input-type=module'] : []), '-'], { input: code, encoding: 'utf8' });
+              if (check.status !== 0) errors.push(file + ' inline script: ' + (check.stderr || check.stdout).trim());
             }
             for (const match of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) {
               const target = match[1].trim();
-              if (!target || /^(?:https?:|mailto:|tel:|javascript:|data:|#|\/\/)/i.test(target)) continue;
-              const clean = decodeURIComponent(target.split(/[?#]/)[0]);
+              if (!target || target.includes('${') || /^(?:https?:|mailto:|tel:|javascript:|data:|#|\/\/)/i.test(target)) continue;
+              let clean;
+              try { clean = decodeURIComponent(target.split(/[?#]/)[0]); }
+              catch { errors.push(file + ' has invalid encoded local reference: ' + target); continue; }
               if (!clean) continue;
               const resolved = path.resolve(path.dirname(file), clean);
               if (!fs.existsSync(resolved)) errors.push(file + ' references missing local file: ' + target);
@@ -51,5 +59,5 @@ jobs:
             process.exit(1);
           }
           console.log('Validated ' + required.length + ' required files and ' + htmlFiles.length + ' HTML pages.');
-          console.log('Inline JavaScript syntax and local file references passed.');
+          console.log('JavaScript syntax and static local file references passed.');
           NODE
