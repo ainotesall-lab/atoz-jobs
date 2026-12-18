@@ -410,8 +410,13 @@ msg("formMsg","Title is required.",true);
 return;
 }
 
-if(!validUrl(apply)||!validUrl(pdf)){
-msg("formMsg","Enter valid http/https URLs.",true);
+if(!validUrl(apply)||!validUrl(pdf)||!validUrl(val("officialWebsite"))){
+msg("formMsg","Enter valid http/https URLs for Apply, Notification PDF and Official Website.",true);
+return;
+}
+
+if(val("vacancies")&&(!Number.isInteger(Number(val("vacancies")))||Number(val("vacancies"))<0)){
+msg("formMsg","Vacancies must be a whole number greater than or equal to zero.",true);
 return;
 }
 
@@ -433,7 +438,7 @@ if(
 p.vacancies!==undefined&&
 p.vacancies!==null&&
 p.vacancies!==""&&
-(!Number.isFinite(Number(p.vacancies))||Number(p.vacancies)<0)
+(!Number.isInteger(Number(p.vacancies))||Number(p.vacancies)<0)
 ){
 throw new Error("Vacancies must be a valid non-negative number.");
 }
