@@ -61,6 +61,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <div class="stat"><b id="published">—</b>Published Jobs</div>
 <div class="stat"><b id="expired">—</b>Expired Jobs</div>
 <div class="stat"><b id="staleTasks">—</b>Potentially Outdated Tasks</div>
+<div class="stat"><b id="missingDeadline">—</b>Pending Tasks Without Deadline</div>
 </div>
 <p id="summaryMsg" class="muted"></p>
 </div>
@@ -163,6 +164,7 @@ try{
 const values=await Promise.all([
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval")),
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").not("notification_url","is",null)),
+count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).eq("status","needs_approval").is("last_date",null)),
 count(db.from("ai_job_tasks").select("id",{count:"exact",head:true}).contains("extracted_data",{pdf_attachment:{admin_verified:true}})),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","draft")),
 count(db.from("jobs").select("id",{count:"exact",head:true}).eq("status","published")),
@@ -177,6 +179,7 @@ return years.some(y=>y<=new Date().getFullYear()-2)||(!!t.last_date&&t.last_date
 }).length;
 ["pending","pdfPending","verified","drafts","published","expired"].forEach((id,i)=>$(id).textContent=values[i]);
 $("staleTasks").textContent=potentiallyOutdated;
+$("missingDeadline").textContent=values[7];
 $("updated").textContent="Last refreshed: "+new Date().toLocaleString();
 say("summaryMsg","Live counts loaded from Supabase.");
 }catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
