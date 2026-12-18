@@ -77,7 +77,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 </div>
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
-<div class="report"><h3>Daily AI Quality Report</h3><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Daily AI Quality Report</h3><button id="runAuditNow" class="secondary reportAction">Run Audit Now</button></div><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
 </div>
 
 <nav class="tabs" aria-label="Admin workspace sections">
@@ -208,6 +208,17 @@ await loadDailyReport();
 }catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
 finally{loading=false;}
 }
+async function runQualityAudit(){
+const b=$("runAuditNow");b.disabled=true;b.textContent="Running Audit...";
+try{
+const {data,error}=await db.functions.invoke("admin-quality-audit",{body:{}});
+if(error)throw error;
+if(!data||data.success!==true)throw new Error(data?.error||"Audit did not complete.");
+await loadDailyReport();
+say("summaryMsg","Quality audit completed. "+(data.summary?.jobs_scanned??0)+" jobs and "+(data.summary?.tasks_scanned??0)+" AI tasks scanned. No job status was changed.");
+}catch(e){say("summaryMsg","Could not run quality audit: "+e.message,true);}
+finally{b.disabled=false;b.textContent="Run Audit Now";}
+}
 async function loadDailyReport(){
 try{
 const {data,error}=await db.from("ai_activity_logs").select("created_at,details").eq("action","daily_admin_quality_report").order("created_at",{ascending:false}).limit(1).maybeSingle();
@@ -249,6 +260,7 @@ if(error)throw error;await showWorkspace();
 finally{$("loginBtn").disabled=false;}
 });
 $("refresh").addEventListener("click",refreshOverview);
+$("runAuditNow").addEventListener("click",runQualityAudit);
 $("reset").addEventListener("click",()=>{if(confirm("Reset today's checklist?")){localStorage.removeItem(storeKey);checklist();}});
 async function logout(){await db.auth.signOut();location.reload();}
 $("logoutTop").addEventListener("click",logout);
