@@ -124,7 +124,7 @@ async function loadTasks(){
   const {data,error}=await db.from("ai_job_tasks")
    .select("id,title,status,category,notification_url,extracted_data")
    .in("status",["needs_approval","approved"])
-   .eq("category","latest_jobs")
+   .in("category",["latest_jobs","results","admit_cards","answer_keys","admissions","syllabus"])
    .not("notification_url","is",null)
    .order("created_at",{ascending:false})
    .limit(100);
