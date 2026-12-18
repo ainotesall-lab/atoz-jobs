@@ -16,7 +16,9 @@ h3{color:#a9c5ff;margin-top:0}
 input,select{width:100%;padding:12px;margin:7px 0 12px;border-radius:8px;border:1px solid #394866;background:#0c1428;color:white}
 button{padding:10px 14px;border:0;border-radius:8px;background:#3478f6;color:white;font-weight:bold;margin:4px;cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
-.green{background:#16875b}.red{background:#b83d4c}.secondary{background:#34415d}
+.green{background:#16875b}
+.red{background:#b83d4c}
+.secondary{background:#34415d}
 .hidden{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat,.agent{background:#0d1730;padding:14px;border-radius:9px;border:1px solid #293653;margin-bottom:8px}
@@ -35,8 +37,12 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
 </style>
 </head>
 <body>
+
 <header>
- <div><h2>NEXORA AI</h2><small>Intelligence for Every Human</small></div>
+ <div>
+  <h2>NEXORA AI</h2>
+  <small>Intelligence for Every Human</small>
+ </div>
  <button id="logoutTop" class="red hidden">Logout</button>
 </header>
 
@@ -54,14 +60,17 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
 </section>
 
 <section id="dashboard" class="hidden">
+
  <div class="card">
   <h3>AI Operations Dashboard</h3>
   <p class="muted">A to Z Job Updates — NEXORA AI Team</p>
   <button id="refresh">Refresh Dashboard</button>
   <hr>
+
   <h3>Job Hunter AI</h3>
   <p class="muted">Discovery runs through the scheduled backend. New tasks require Admin review.</p>
   <button disabled>Discovery Cron Managed by Supabase</button>
+
   <hr>
   <h3>PDF Reader AI</h3>
   <p class="muted">Only manually selected and Admin-verified recruitment PDFs are processed. No automatic publishing.</p>
@@ -99,6 +108,7 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
    3. Paste its direct HTTPS PDF URL and save it.<br>
    4. Approve to Draft. Publishing remains a separate manual action.
   </p>
+
   <label for="queueCategory">Queue Category</label>
   <select id="queueCategory">
    <option value="all">All Active Categories</option>
@@ -108,6 +118,7 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
    <option value="answer_keys">Answer Keys</option>
    <option value="admissions">Admissions</option>
   </select>
+
   <label for="queueSearch">Search active queue</label>
   <input id="queueSearch" type="search" placeholder="Search title, department or source">
   <p id="queueSummary" class="muted"></p>
@@ -118,8 +129,12 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <h3>All AI Tasks</h3>
   <div class="tablewrap">
    <table>
-    <thead><tr><th>Task</th><th>Type</th><th>Status</th><th>Created</th></tr></thead>
-    <tbody id="taskList"><tr><td colspan="4">Loading...</td></tr></tbody>
+    <thead>
+     <tr><th>Task</th><th>Type</th><th>Status</th><th>Created</th></tr>
+    </thead>
+    <tbody id="taskList">
+     <tr><td colspan="4">Loading...</td></tr>
+    </tbody>
    </table>
   </div>
  </div>
@@ -129,15 +144,23 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <form id="sourceForm">
    <label>Source Name</label>
    <input id="sourceName" required placeholder="Example: RRB Official Website">
+
    <label>Official Website URL</label>
    <input id="sourceUrl" type="url" required placeholder="https://...">
+
    <label>Sector</label>
    <select id="sourceSector">
-    <option>Railway</option><option>Banking</option><option>SSC</option>
-    <option>UPSC</option><option>State Jobs</option><option>Other</option>
+    <option>Railway</option>
+    <option>Banking</option>
+    <option>SSC</option>
+    <option>UPSC</option>
+    <option>State Jobs</option>
+    <option>Other</option>
    </select>
+
    <button id="sourceBtn" type="submit">Add Source</button>
   </form>
+
   <p id="sourceMsg" class="msg"></p>
   <div id="sourceList" class="muted">Loading sources...</div>
  </div>
@@ -146,8 +169,12 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <h3>AI Activity Logs</h3>
   <div class="tablewrap">
    <table>
-    <thead><tr><th>Agent</th><th>Action</th><th>Date</th></tr></thead>
-    <tbody id="activityList"><tr><td colspan="3">Loading...</td></tr></tbody>
+    <thead>
+     <tr><th>Agent</th><th>Action</th><th>Date</th></tr>
+    </thead>
+    <tbody id="activityList">
+     <tr><td colspan="3">Loading...</td></tr>
+    </tbody>
    </table>
   </div>
  </div>
@@ -158,33 +185,49 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <p><a href="Admin.html">Open Existing Admin Panel</a></p>
   <button id="logout" class="red">Logout</button>
  </div>
+
 </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Config.js"></script>
+
 <script>
 (()=>{
 "use strict";
+
 const $=id=>document.getElementById(id);
 const cfg=window.APP_CONFIG||{};
-let db=null,busy=false,queueCategory="all",queueSearch="";
+
+let db=null;
+let busy=false;
+let queueCategory="all";
+let queueSearch="";
 
 function msg(id,text,error=false){
  $(id).textContent=text;
  $(id).className=error?"msg error":"msg";
 }
+
 function esc(v){
  return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
  })[c]);
 }
+
 function safeUrl(value){
  try{
   const u=new URL(String(value||""));
   return u.protocol==="https:"?u.href:"";
- }catch{return "";}
+ }catch{
+  return "";
+ }
 }
+
 function date(v){
  if(!v)return "-";
  const d=new Date(v);
@@ -193,9 +236,15 @@ function date(v){
 
 async function verifyAdmin(){
  const {data:{user},error}=await db.auth.getUser();
+
  if(error)throw error;
  if(!user)throw new Error("Please login first.");
- const r=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+
+ const r=await db.from("admins")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
  if(r.error)throw r.error;
  if(!r.data)throw new Error("This account is not an admin.");
 }
@@ -203,10 +252,13 @@ async function verifyAdmin(){
 async function showDashboard(){
  try{
   await verifyAdmin();
+
   $("loginBox").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   $("logoutTop").classList.remove("hidden");
+
   await loadDashboard();
+
  }catch(e){
   msg("loginMsg",e.message,true);
   await db.auth.signOut();
@@ -215,66 +267,126 @@ async function showDashboard(){
 
 function indiaToday(){
  return new Intl.DateTimeFormat("en-CA",{
-  timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"
+  timeZone:"Asia/Kolkata",
+  year:"numeric",
+  month:"2-digit",
+  day:"2-digit"
  }).format(new Date());
 }
 
 function queueDecision(t){
- const allowed=["latest_jobs","results","admit_cards","answer_keys","admissions"];
+ const allowed=[
+  "latest_jobs",
+  "results",
+  "admit_cards",
+  "answer_keys",
+  "admissions"
+ ];
+
  const category=String(t.category||"").toLowerCase();
 
- if(!allowed.includes(category))
-  return {show:false,reason:"Category is not an active approval category."};
+ if(!allowed.includes(category)){
+  return {
+   show:false,
+   reason:"Category is not an active approval category."
+  };
+ }
 
  const created=new Date(t.created_at||0);
- if(!Number.isFinite(created.getTime())||Date.now()-created.getTime()>30*86400000)
-  return {show:false,reason:"Discovery is older than 30 days; kept for audit only."};
 
- const title=String(t.title||"").replace(/&[^;]+;/g," ").toLowerCase();
+ if(!Number.isFinite(created.getTime())||
+    Date.now()-created.getTime()>30*86400000){
+  return {
+   show:false,
+   reason:"Discovery is older than 30 days; kept for audit only."
+  };
+ }
+
+ const title=String(t.title||"")
+  .replace(/&[^;]+;/g," ")
+  .toLowerCase();
 
  const noise=/(recruitment policy|recruitment rules|medical rules|annual planner|recruitment calendar|exam calendar|exam dashboard|scheme of examination|syllabus|question paper|security audit|tender|act, rules|orders and notices|gazette notifications|recruitment requisition|vacancies & results updated|^new vacancies$|^vacancies$)/i;
 
- if(noise.test(title))
-  return {show:false,reason:"Generic page, policy, calendar or non-recruitment content."};
+ if(noise.test(title)){
+  return {
+   show:false,
+   reason:"Generic page, policy, calendar or non-recruitment content."
+  };
+ }
 
  if(category==="latest_jobs"){
-  const raw=t.last_date||t.extracted_data?.discovery_deadline||
-   t.extracted_data?.pdf_reader?.detected_details?.last_date_iso||"";
+  const raw=t.last_date||
+   t.extracted_data?.discovery_deadline||
+   t.extracted_data?.pdf_reader?.detected_details?.last_date_iso||
+   "";
 
   const deadline=String(raw).slice(0,10);
 
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(deadline))
-   return {show:false,reason:"Application deadline is missing; not shown as a current vacancy."};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(deadline)){
+   return {
+    show:false,
+    reason:"Application deadline is missing; not shown as a current vacancy."
+   };
+  }
 
-  if(deadline<indiaToday())
-   return {show:false,reason:"Application deadline has expired."};
+  if(deadline<indiaToday()){
+   return {
+    show:false,
+    reason:"Application deadline has expired."
+   };
+  }
  }
 
- return {show:true,reason:"Eligible for Admin review."};
+ return {
+  show:true,
+  reason:"Eligible for Admin review."
+ };
 }
 
 async function loadDashboard(){
  if(busy)return;
+
  busy=true;
  msg("mainMsg","Loading dashboard...");
 
  try{
   const [tr,sr,lr]=await Promise.all([
-   db.from("ai_job_tasks").select("*").order("created_at",{ascending:false}).limit(150),
-   db.from("ai_job_sources").select("*").order("name",{ascending:true}),
-   db.from("ai_activity_logs").select("*").order("created_at",{ascending:false}).limit(30)
+   db.from("ai_job_tasks")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(150),
+
+   db.from("ai_job_sources")
+    .select("*")
+    .order("name",{ascending:true}),
+
+   db.from("ai_activity_logs")
+    .select("*")
+    .order("created_at",{ascending:false})
+    .limit(30)
   ]);
 
   if(tr.error)throw tr.error;
   if(sr.error)throw sr.error;
   if(lr.error)throw lr.error;
 
-  const tasks=tr.data||[],sources=sr.data||[],logs=lr.data||[];
+  const tasks=tr.data||[];
+  const sources=sr.data||[];
+  const logs=lr.data||[];
 
   $("totalTasks").textContent=tasks.length;
-  $("pendingTasks").textContent=tasks.filter(x=>x.status==="pending").length;
-  $("approvalTasks").textContent=tasks.filter(x=>x.status==="needs_approval"&&queueDecision(x).show).length;
-  $("publishedTasks").textContent=tasks.filter(x=>x.status==="published").length;
+
+  $("pendingTasks").textContent=
+   tasks.filter(x=>x.status==="pending").length;
+
+  $("approvalTasks").textContent=
+   tasks.filter(x=>
+    x.status==="needs_approval"&&queueDecision(x).show
+   ).length;
+
+  $("publishedTasks").textContent=
+   tasks.filter(x=>x.status==="published").length;
 
   renderTasks(tasks);
   renderApprovals(tasks);
@@ -285,26 +397,43 @@ async function loadDashboard(){
 
  }catch(e){
   msg("mainMsg","Dashboard Error: "+e.message,true);
+
  }finally{
   busy=false;
  }
 }
 
 function renderTasks(tasks){
- $("taskList").innerHTML=tasks.length?tasks.map(t=>`
- <tr><td>${esc(t.title||"Untitled")}</td><td>${esc(t.task_type||"-")}</td>
- <td>${esc(t.status||"-")}</td><td>${esc(date(t.created_at))}</td></tr>`).join("")
- :'<tr><td colspan="4">No AI tasks yet.</td></tr>';
+ $("taskList").innerHTML=tasks.length?
+  tasks.map(t=>`
+   <tr>
+    <td>${esc(t.title||"Untitled")}</td>
+    <td>${esc(t.task_type||"-")}</td>
+    <td>${esc(t.status||"-")}</td>
+    <td>${esc(date(t.created_at))}</td>
+   </tr>
+  `).join("")
+  :
+  '<tr><td colspan="4">No AI tasks yet.</td></tr>';
 }
 
 function renderApprovals(tasks){
  const pending=tasks.filter(t=>t.status==="needs_approval");
+
  const eligible=pending.filter(t=>queueDecision(t).show);
  const held=pending.filter(t=>!queueDecision(t).show);
 
  const filtered=eligible.filter(t=>{
-  const categoryOk=queueCategory==="all"||t.category===queueCategory;
-  const hay=[t.title,t.department,t.source_name,t.category].join(" ").toLowerCase();
+  const categoryOk=
+   queueCategory==="all"||t.category===queueCategory;
+
+  const hay=[
+   t.title,
+   t.department,
+   t.source_name,
+   t.category
+  ].join(" ").toLowerCase();
+
   return categoryOk&&(!queueSearch||hay.includes(queueSearch));
  });
 
@@ -313,68 +442,157 @@ function renderApprovals(tasks){
   " · Hidden from active queue: "+held.length+
   " (kept unchanged for audit) · Showing: "+filtered.length;
 
- const activeHtml=filtered.length?filtered.map(t=>{
-  const a=t.extracted_data?.pdf_attachment||{};
-  const verified=a.admin_verified===true&&a.url===t.notification_url;
-  const official=safeUrl(t.source_url);
-  const selected=verified?safeUrl(a.url):"";
+ const activeHtml=filtered.length?
+  filtered.map(t=>{
+   const a=t.extracted_data?.pdf_attachment||{};
 
-  return `<div class="taskcard">
-   <b>${esc(t.title||"Untitled")}</b>
-   <p class="muted">Source: ${esc(t.source_name||"Unknown")}<br>
-   Category: ${esc(t.category||"-")}<br>Department: ${esc(t.department||"-")}</p>
-   <p>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</p>
-   <p class="status">PDF Status: ${verified?"Admin verified":"PDF not verified"}</p>
-   ${selected?`<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:""}
-   <label>Correct Official Notification PDF URL</label>
-   <input type="url" placeholder="Paste direct HTTPS PDF URL"
-    data-pdf-input="${esc(t.id)}" value="${esc(verified?a.url:(t.notification_url||""))}">
-   <button class="secondary" data-action="save-pdf" data-id="${esc(t.id)}">Save Verified PDF</button>
-   <button class="green" data-action="approve" data-id="${esc(t.id)}" ${verified?"":"disabled"}>Approve to Draft</button>
-   <button class="red" data-action="reject" data-id="${esc(t.id)}">Reject</button>
-   <p class="muted">Approval creates a Draft job only. You must publish it manually from the Admin Panel.</p>
-  </div>`;
- }).join(""):'<p class="muted">No current tasks match this queue filter.</p>';
+   const verified=
+    a.admin_verified===true&&
+    a.url===t.notification_url;
+
+   const official=safeUrl(t.source_url);
+   const selected=verified?safeUrl(a.url):"";
+
+   return `
+    <div class="taskcard">
+     <b>${esc(t.title||"Untitled")}</b>
+
+     <p class="muted">
+      Source: ${esc(t.source_name||"Unknown")}<br>
+      Category: ${esc(t.category||"-")}<br>
+      Department: ${esc(t.department||"-")}
+     </p>
+
+     <p>
+      ${official?
+       `<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:
+       "Official announcement link unavailable"}
+     </p>
+
+     <p class="status">
+      PDF Status: ${verified?"Admin verified":"PDF not verified"}
+     </p>
+
+     ${selected?
+      `<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:
+      ""}
+
+     <label>Correct Official Notification PDF URL</label>
+
+     <input type="url"
+      placeholder="Paste direct HTTPS PDF URL"
+      data-pdf-input="${esc(t.id)}"
+      value="${esc(verified?a.url:(t.notification_url||""))}">
+
+     <button class="secondary"
+      data-action="save-pdf"
+      data-id="${esc(t.id)}">
+      Save Verified PDF
+     </button>
+
+     <button class="green"
+      data-action="approve"
+      data-id="${esc(t.id)}"
+      ${verified?"":"disabled"}>
+      Approve to Draft
+     </button>
+
+     <button class="red"
+      data-action="reject"
+      data-id="${esc(t.id)}">
+      Reject
+     </button>
+
+     <p class="muted">
+      Approval creates a Draft job only.
+      You must publish it manually from the Admin Panel.
+     </p>
+    </div>
+   `;
+  }).join("")
+  :
+  '<p class="muted">No current tasks match this queue filter.</p>';
 
  const heldHtml=held.length?
   '<details><summary>Excluded / Read-only tasks ('+held.length+')</summary>'+
-  held.map(t=>'<div class="taskcard"><b>'+esc(t.title||"Untitled")+'</b>'+
-   '<p class="muted">Category: '+esc(t.category||"Unknown")+
-   ' · Source: '+esc(t.source_name||"Unknown")+
-   '<br>Reason: '+esc(queueDecision(t).reason)+
-   '<br>Status: '+esc(t.status)+
-   '<br>Task ID: '+esc(t.id)+'</p></div>').join("")+
-  '</details>':'';
+  held.map(t=>
+   '<div class="taskcard"><b>'+
+   esc(t.title||"Untitled")+
+   '</b><p class="muted">Category: '+
+   esc(t.category||"Unknown")+
+   ' · Source: '+
+   esc(t.source_name||"Unknown")+
+   '<br>Reason: '+
+   esc(queueDecision(t).reason)+
+   '<br>Status: '+
+   esc(t.status)+
+   '<br>Task ID: '+
+   esc(t.id)+
+   '</p></div>'
+  ).join("")+
+  '</details>'
+  :
+  "";
 
  $("approvalList").innerHTML=activeHtml+heldHtml;
 }
 
 function renderSources(sources){
- $("sourceList").innerHTML=sources.length?sources.map(s=>{
-  const url=safeUrl(s.source_url);
-  return `<div class="agent"><b>${esc(s.name)}</b><br>
-   ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:""}
-   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"}</p>
-   <button class="secondary" data-action="toggle-source" data-id="${esc(s.id)}" data-active="${s.is_active}">
-   ${s.is_active?"Deactivate":"Activate"}</button></div>`;
- }).join(""):"No sources added yet.";
+ $("sourceList").innerHTML=sources.length?
+  sources.map(s=>{
+   const url=safeUrl(s.source_url);
+
+   return `
+    <div class="agent">
+     <b>${esc(s.name)}</b><br>
+
+     ${url?
+      `<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:
+      ""}
+
+     <p class="muted">
+      Sector: ${esc(s.sector||"Other")} |
+      ${s.is_active?"Active":"Inactive"}
+     </p>
+
+     <button class="secondary"
+      data-action="toggle-source"
+      data-id="${esc(s.id)}"
+      data-active="${s.is_active}">
+      ${s.is_active?"Deactivate":"Activate"}
+     </button>
+    </div>
+   `;
+  }).join("")
+  :
+  "No sources added yet.";
 }
 
 function renderLogs(logs){
- $("activityList").innerHTML=logs.length?logs.map(x=>`
- <tr><td>${esc(x.agent_name||"-")}</td><td>${esc(x.action||"-")}</td>
- <td>${esc(date(x.created_at))}</td></tr>`).join("")
- :'<tr><td colspan="3">No activity logs yet.</td></tr>';
+ $("activityList").innerHTML=logs.length?
+  logs.map(x=>`
+   <tr>
+    <td>${esc(x.agent_name||"-")}</td>
+    <td>${esc(x.action||"-")}</td>
+    <td>${esc(date(x.created_at))}</td>
+   </tr>
+  `).join("")
+  :
+  '<tr><td colspan="3">No activity logs yet.</td></tr>';
 }
 
 async function saveVerifiedPdf(id){
- const input=document.querySelector(`[data-pdf-input="${CSS.escape(id)}"]`);
+ const input=document.querySelector(
+  `[data-pdf-input="${CSS.escape(id)}"]`
+ );
+
  const pdfUrl=(input?.value||"").trim();
 
  if(!pdfUrl){
   msg("mainMsg","Please enter the official PDF URL.",true);
   return;
  }
+
  if(!safeUrl(pdfUrl)){
   msg("mainMsg","Only valid HTTPS PDF URLs are allowed.",true);
   return;
@@ -382,11 +600,20 @@ async function saveVerifiedPdf(id){
 
  try{
   msg("mainMsg","Saving Admin-verified PDF...");
-  const {data,error}=await db.rpc("admin_set_task_pdf",{p_task_id:id,p_pdf_url:pdfUrl});
+
+  const {data,error}=await db.rpc(
+   "admin_set_task_pdf",
+   {p_task_id:id,p_pdf_url:pdfUrl}
+  );
+
   if(error)throw error;
-  if(data!==true)throw new Error("PDF was not saved. Check the task and PDF domain.");
+  if(data!==true){
+   throw new Error("PDF was not saved. Check the task and PDF domain.");
+  }
+
   msg("mainMsg","PDF URL saved. Refreshing approval queue.");
   await loadDashboard();
+
  }catch(e){
   msg("mainMsg","Save PDF failed: "+e.message,true);
  }
@@ -398,34 +625,59 @@ async function updateTask(id,action){
   return;
  }
 
- if(action==="approve"&&!confirm("Have you checked that this PDF belongs to this exact recruitment? Approve to Draft? It will NOT be published automatically."))return;
- if(action==="reject"&&!confirm("Reject this task?"))return;
+ if(action==="approve"&&
+  !confirm("Have you checked that this PDF belongs to this exact recruitment? Approve to Draft? It will NOT be published automatically.")){
+  return;
+ }
+
+ if(action==="reject"&&
+  !confirm("Reject this task?")){
+  return;
+ }
 
  try{
-  const {data:task,error:readError}=await db.from("ai_job_tasks")
+  const {data:task,error:readError}=await db
+   .from("ai_job_tasks")
    .select("id,status,notification_url,extracted_data")
-   .eq("id",id).maybeSingle();
+   .eq("id",id)
+   .maybeSingle();
 
   if(readError)throw readError;
-  if(!task||task.status!=="needs_approval")
+
+  if(!task||task.status!=="needs_approval"){
    throw new Error("Task is no longer waiting for approval. Refresh dashboard.");
+  }
 
   if(action==="approve"){
    const a=task.extracted_data?.pdf_attachment;
 
-   if(a?.admin_verified!==true||!a.url||a.url!==task.notification_url)
+   if(a?.admin_verified!==true||
+      !a.url||
+      a.url!==task.notification_url){
     throw new Error("Save and verify the correct PDF before approval.");
+   }
 
-   const {error}=await db.rpc("approve_ai_task",{p_task_id:id});
+   const {error}=await db.rpc(
+    "approve_ai_task",
+    {p_task_id:id}
+   );
+
    if(error)throw error;
 
    msg("mainMsg","Approved to Draft. Open Admin Panel to review and publish manually.");
+
   }else{
-   const {error}=await db.from("ai_job_tasks").update({
-    status:"rejected",updated_at:new Date().toISOString()
-   }).eq("id",id).eq("status","needs_approval");
+   const {error}=await db
+    .from("ai_job_tasks")
+    .update({
+     status:"rejected",
+     updated_at:new Date().toISOString()
+    })
+    .eq("id",id)
+    .eq("status","needs_approval");
 
    if(error)throw error;
+
    msg("mainMsg","Task rejected.");
   }
 
@@ -438,27 +690,36 @@ async function updateTask(id,action){
 
 async function runPdfReader(){
  const button=$("runPdfReader");
+
  button.disabled=true;
  button.textContent="PDF Reader Running...";
+
  msg("pdfReaderMsg","Checking Admin permission and starting PDF Reader AI...");
 
  try{
   await verifyAdmin();
-  const {data,error}=await db.functions.invoke("pdf-reader",{body:{}});
+
+  const {data,error}=await db.functions.invoke(
+   "pdf-reader",
+   {body:{}}
+  );
 
   if(error){
    let detail=error.message||String(error);
+
    try{
     if(error.context&&typeof error.context.json==="function"){
      const body=await error.context.json();
      detail=body.error||body.message||detail;
     }
    }catch{}
+
    throw new Error(detail);
   }
 
-  if(!data||data.success!==true)
+  if(!data||data.success!==true){
    throw new Error(data?.error||"PDF Reader did not return success.");
+  }
 
   const r=data.results||{};
 
@@ -476,6 +737,7 @@ async function runPdfReader(){
 
  }catch(e){
   msg("pdfReaderMsg","PDF Reader Error: "+e.message,true);
+
  }finally{
   button.disabled=false;
   button.textContent="Run PDF Reader AI Now";
@@ -484,7 +746,9 @@ async function runPdfReader(){
 
 async function addSource(e){
  e.preventDefault();
- const name=$("sourceName").value.trim(),url=$("sourceUrl").value.trim();
+
+ const name=$("sourceName").value.trim();
+ const url=$("sourceUrl").value.trim();
 
  if(!safeUrl(url)){
   msg("sourceMsg","Please enter a valid HTTPS URL.",true);
@@ -494,18 +758,26 @@ async function addSource(e){
  $("sourceBtn").disabled=true;
 
  try{
-  const {error}=await db.from("ai_job_sources").insert({
-   name,source_url:url,sector:$("sourceSector").value,
-   is_active:true,monitoring_enabled:true
-  });
+  const {error}=await db
+   .from("ai_job_sources")
+   .insert({
+    name,
+    source_url:url,
+    sector:$("sourceSector").value,
+    is_active:true,
+    monitoring_enabled:true
+   });
 
   if(error)throw error;
+
   $("sourceForm").reset();
+
   msg("sourceMsg","Official source added successfully.");
   await loadDashboard();
 
  }catch(e){
   msg("sourceMsg",e.message,true);
+
  }finally{
   $("sourceBtn").disabled=false;
  }
@@ -513,57 +785,18 @@ async function addSource(e){
 
 async function toggleSource(id,active){
  try{
-  const {error}=await db.from("ai_job_sources")
-   .update({is_active:!active}).eq("id",id);
+  const {error}=await db
+   .from("ai_job_sources")
+   .update({is_active:!active})
+   .eq("id",id);
+
   if(error)throw error;
+
   await loadDashboard();
+
  }catch(e){
   msg("mainMsg",e.message,true);
  }
 }
 
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();
- if(!db)return;
-
- $("loginBtn").disabled=true;
- msg("loginMsg","Signing in...");
-
- try{
-  const {error}=await db.auth.signInWithPassword({
-   email:$("email").value.trim(),
-   password:$("password").value
-  });
-
-  if(error)throw error;
-  await showDashboard();
-
- }catch(e){
-  msg("loginMsg",e.message,true);
- }finally{
-  $("loginBtn").disabled=false;
- }
-});
-
-$("sourceForm").addEventListener("submit",addSource);
-$("refresh").addEventListener("click",loadDashboard);
-
-$("queueCategory").addEventListener("change",e=>{
- queueCategory=e.target.value;
- loadDashboard();
-});
-
-$("queueSearch").addEventListener("input",e=>{
- queueSearch=e.target.value.trim().toLowerCase();
- loadDashboard();
-});
-
-$("runPdfReader").addEventListener("click",runPdfReader);
-
-$("approvalList").addEventListener("click",e=>{
- const b=e.target.closest("button[data-action]");
- if(b&&!b.disabled)updateTask(b.dataset.id,b.dataset.action);
-});
-
-$("sourceList").addEventListener("click",e=>{
- const b=e.target.closest("button[data-action
+$("loginForm").addEvent
