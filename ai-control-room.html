@@ -21,6 +21,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat,.agent{background:#0d1730;padding:14px;border-radius:9px;border:1px solid #293653;margin-bottom:8px}
 .stat strong{display:block;font-size:26px;color:#8db5ff;margin-top:8px}
+.good{color:#78d6a5}.warn{color:#f5ce77}.bad{color:#ff9292}
+.smalltable{min-width:520px}
 .muted{color:#9ba9c5;font-size:13px;line-height:1.5}
 .msg{font-size:13px;color:#9ed8b8;white-space:pre-wrap;overflow-wrap:anywhere}
 .error{color:#ff9292}
@@ -75,6 +77,22 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <div class="stat">Pending Tasks<strong id="pendingTasks">0</strong></div>
   <div class="stat">Approval Queue<strong id="approvalTasks">0</strong></div>
   <div class="stat">Published Tasks<strong id="publishedTasks">0</strong></div>
+ </div>
+
+ <div class="card">
+  <h3>Live Automation & PDF Monitor</h3>
+  <p class="muted">Live database status. Quarantined, expired, and missing-deadline PDFs remain separate; no automatic publishing.</p>
+  <div class="grid">
+   <div class="stat">PDF Queue Total<strong id="pdfTotal">0</strong></div>
+   <div class="stat">PDF Pending / Processing<strong id="pdfPending">0</strong></div>
+   <div class="stat">PDF Promoted to Review<strong id="pdfPromoted">0</strong></div>
+   <div class="stat">PDF Needs Attention<strong id="pdfAttention">0</strong></div>
+  </div>
+  <div id="pdfStatusSummary" class="muted">Loading PDF queue...</div>
+  <div class="tablewrap">
+   <table class="smalltable"><thead><tr><th>Detected PDF / Notice</th><th>Status</th><th>Deadline</th><th>Attempts</th><th>Last Check</th></tr></thead>
+   <tbody id="pdfQueueList"><tr><td colspan="5">Loading...</td></tr></tbody></table>
+  </div>
  </div>
 
  <div class="card">
@@ -144,6 +162,7 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   <h3>Quick Links</h3>
   <p><a href="index.html">Open Public Website</a></p>
   <p><a href="Admin.html">Open Existing Admin Panel</a></p>
+  <p><a href="ai-review.html">Open AI Human Review</a></p>
   <button id="logout" class="red">Logout</button>
  </div>
 </section>
@@ -206,20 +225,22 @@ async function loadDashboard(){
  busy=true;
  msg("mainMsg","Loading dashboard...");
  try{
-  const [tr,sr,lr]=await Promise.all([
+  const [tr,sr,lr,qr]=await Promise.all([
    db.from("ai_job_tasks").select("*").order("created_at",{ascending:false}).limit(150),
    db.from("ai_job_sources").select("*").order("name",{ascending:true}),
-   db.from("ai_activity_logs").select("*").order("created_at",{ascending:false}).limit(30)
+   db.from("ai_activity_logs").select("*").order("created_at",{ascending:false}).limit(30),
+   db.from("ai_pdf_discovery_queue").select("id,title,status,detected_deadline,attempts,last_error,checked_at,created_at,pdf_url,source_name").order("created_at",{ascending:false}).limit(60)
   ]);
   if(tr.error)throw tr.error;
   if(sr.error)throw sr.error;
   if(lr.error)throw lr.error;
-  const tasks=tr.data||[],sources=sr.data||[],logs=lr.data||[];
+  if(qr.error)throw qr.error;
+  const tasks=tr.data||[],sources=sr.data||[],logs=lr.data||[],pdfRows=qr.data||[];
   $("totalTasks").textContent=tasks.length;
   $("pendingTasks").textContent=tasks.filter(x=>x.status==="pending").length;
   $("approvalTasks").textContent=tasks.filter(x=>x.status==="needs_approval").length;
   $("publishedTasks").textContent=tasks.filter(x=>x.status==="published").length;
-  renderTasks(tasks);renderApprovals(tasks);renderSources(sources);renderLogs(logs);
+  renderTasks(tasks);renderApprovals(tasks);renderSources(sources);renderLogs(logs);renderPdfQueue(pdfRows);
   msg("mainMsg","Dashboard refreshed successfully.");
  }catch(e){msg("mainMsg","Dashboard Error: "+e.message,true);}
  finally{busy=false;}
@@ -257,12 +278,30 @@ function renderApprovals(tasks){
  }).join(""):'<p class="muted">No tasks waiting for approval.</p>';
 }
 
+function renderPdfQueue(rows){
+ const count=status=>rows.filter(x=>x.status===status).length;
+ const pending=count("pending")+count("processing");
+ const promoted=count("promoted");
+ const attention=count("failed")+count("missing_deadline")+count("needs_ocr");
+ $("pdfTotal").textContent=rows.length;
+ $("pdfPending").textContent=pending;
+ $("pdfPromoted").textContent=promoted;
+ $("pdfAttention").textContent=attention;
+ $("pdfStatusSummary").textContent=["Pending: "+count("pending"),"Processing: "+count("processing"),"Needs OCR: "+count("needs_ocr"),"Missing deadline: "+count("missing_deadline"),"Expired: "+count("expired"),"Quarantined / failed: "+count("failed"),"Promoted: "+promoted].join("  |  ");
+ $("pdfQueueList").innerHTML=rows.length?rows.map(x=>{
+  const statusClass=["failed","missing_deadline","needs_ocr"].includes(x.status)?"bad":(["promoted","current"].includes(x.status)?"good":"warn");
+  return `<tr><td>${esc(x.title||"Untitled notice")}<br><span class="muted">${esc(x.source_name||"Unknown source")}</span></td>
+   <td class="${statusClass}">${esc(x.status||"-")}${x.last_error?`<br><span class="muted">${esc(x.last_error)}</span>`:""}</td>
+   <td>${esc(x.detected_deadline||"-")}</td><td>${esc(x.attempts??0)}</td><td>${esc(date(x.checked_at||x.created_at))}</td></tr>`;
+ }).join(""):'<tr><td colspan="5">No PDF discovery records.</td></tr>';
+}
+
 function renderSources(sources){
  $("sourceList").innerHTML=sources.length?sources.map(s=>{
   const url=safeUrl(s.source_url);
   return `<div class="agent"><b>${esc(s.name)}</b><br>
    ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:""}
-   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"}</p>
+   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"} | Monitoring: ${s.monitoring_enabled?"On":"Off"}<br>Priority: ${esc(s.priority??"-")} | Last checked: ${esc(date(s.last_checked_at))}<br>Consecutive failures: <span class="${(s.consecutive_failures||0)>0?"bad":"good"}">${esc(s.consecutive_failures??0)}</span>${s.last_error?`<br><span class="bad">Last error: ${esc(s.last_error)}</span>`:""}</p>
    <button class="secondary" data-action="toggle-source" data-id="${esc(s.id)}" data-active="${s.is_active}">
    ${s.is_active?"Deactivate":"Activate"}</button></div>`;
  }).join(""):"No sources added yet.";
