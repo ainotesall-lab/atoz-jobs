@@ -7,7 +7,7 @@
 <main>
 <section id="login" class="card"><h3>Admin Login</h3><form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><button class="btn">Login</button></form><p id="loginMsg" class="muted"></p></section>
 <section id="dash" class="hidden">
-<div class="card"><h3>Today's Live Summary</h3><div class="stats"><div class="stat"><b id="pending">—</b>AI Pending</div><div class="stat"><b id="pdf">—</b>PDF links</div><div class="stat"><b id="verified">—</b>Verified</div><div class="stat"><b id="published">—</b>Published Jobs</div></div><p id="summary" class="muted">Loading...</p><button class="btn" id="refresh">Refresh Summary</button><button class="btn" id="logout">Logout</button></div>
+<div class="card"><h3>Today's Live Summary</h3><div class="stats"><div class="stat"><b id="pending">—</b>AI Pending</div><div class="stat"><b id="pdf">—</b>Pending PDF links</div><div class="stat"><b id="verified">—</b>Admin Verified PDFs</div><div class="stat"><b id="published">—</b>Published Jobs</div></div><p id="summary" class="muted">Loading...</p><button class="btn" id="refresh">Refresh Summary</button><button class="btn" id="logout">Logout</button></div>
 <div class="card"><h3>Daily Admin Checklist</h3><p class="muted">ఈ checklist ఈరోజు మీ browser లో save అవుతుంది. Live counts Supabase నుంచి వస్తాయి.</p><div id="checks"></div><p id="progress" class="good"></p><button class="btn" id="reset">Reset Today's Checklist</button></div>
 <div class="card"><h3>Review & Publish Safety</h3><ol><li>Official department website/source నిజమో చూడండి.</li><li>Original notification PDF తెరిచి post name, vacancies, qualification, age, fee, dates verify చేయండి.</li><li>PDF లో లేని deadline లేదా vacancy ఊహించి నమోదు చేయవద్దు.</li><li>AI Review లో మీరు నిజంగా పరిశీలించిన PDF మాత్రమే verify చేయండి.</li><li>Verified item ను Draft గా తీసుకుని పూర్తి వివరాలు సరిచూడండి.</li><li>Apply URL, PDF URL, mobile public page పరీక్షించిన తర్వాత మాత్రమే Publish చేయండి.</li></ol><p class="muted">AI స్వయంగా approve లేదా publish చేయదు. Admin నిర్ణయం తప్పనిసరి.</p></div>
 </section></main>
@@ -22,7 +22,7 @@ async function verify(){const {data:{user},error}=await db.auth.getUser();if(err
 async function refresh(){ $('summary').textContent='Live summary loading...';try{const [p,v,a,j]=await Promise.all([
 db.from('ai_job_tasks').select('id',{count:'exact',head:true}).eq('status','needs_approval'),
 db.from('ai_job_tasks').select('id',{count:'exact',head:true}).eq('status','needs_approval').not('notification_url','is',null),
-db.from('ai_job_tasks').select('id',{count:'exact',head:true}).eq('status','verified').eq('verification_status','verified'),
+db.from('ai_job_tasks').select('id',{count:'exact',head:true}).contains('extracted_data',{pdf_attachment:{admin_verified:true}}),
 db.from('jobs').select('id',{count:'exact',head:true}).eq('status','published')]);
 for(const x of [p,v,a,j])if(x.error)throw x.error;
 $('pending').textContent=p.count??0;$('pdf').textContent=v.count??0;$('verified').textContent=a.count??0;$('published').textContent=j.count??0;$('summary').textContent='Live data updated: '+new Date().toLocaleString();}
