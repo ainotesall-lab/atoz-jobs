@@ -86,7 +86,8 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
    <div class="stat">PDF Queue Total<strong id="pdfTotal">0</strong></div>
    <div class="stat">PDF Pending / Processing<strong id="pdfPending">0</strong></div>
    <div class="stat">PDF Promoted to Review<strong id="pdfPromoted">0</strong></div>
-   <div class="stat">PDF Needs Attention<strong id="pdfAttention">0</strong></div>
+   <div class="stat">Needs OCR / Deadline Review<strong id="pdfAttention">0</strong></div>
+   <div class="stat">Failed / Quarantined<strong id="pdfFailed">0</strong></div>
   </div>
   <div id="pdfStatusSummary" class="muted">Loading PDF queue...</div>
   <div class="tablewrap">
@@ -282,11 +283,12 @@ function renderPdfQueue(rows){
  const count=status=>rows.filter(x=>x.status===status).length;
  const pending=count("pending")+count("processing");
  const promoted=count("promoted");
- const attention=count("failed")+count("missing_deadline")+count("needs_ocr");
+ const attention=count("missing_deadline")+count("needs_ocr");
  $("pdfTotal").textContent=rows.length;
  $("pdfPending").textContent=pending;
  $("pdfPromoted").textContent=promoted;
  $("pdfAttention").textContent=attention;
+ $("pdfFailed").textContent=count("failed");
  $("pdfStatusSummary").textContent=["Pending: "+count("pending"),"Processing: "+count("processing"),"Needs OCR: "+count("needs_ocr"),"Missing deadline: "+count("missing_deadline"),"Expired: "+count("expired"),"Quarantined / failed: "+count("failed"),"Promoted: "+promoted].join("  |  ");
  $("pdfQueueList").innerHTML=rows.length?rows.map(x=>{
   const statusClass=["failed","missing_deadline","needs_ocr"].includes(x.status)?"bad":(["promoted","current"].includes(x.status)?"good":"warn");
