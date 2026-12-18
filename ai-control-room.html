@@ -146,6 +146,7 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
    <button id="sourceBtn" type="submit">Add Source</button>
   </form>
   <p id="sourceMsg" class="msg"></p>
+  <div id="sourceHealth" class="muted">Loading source health...</div>
   <div id="sourceList" class="muted">Loading sources...</div>
  </div>
 
@@ -302,6 +303,13 @@ function renderPdfQueue(rows){
 }
 
 function renderSources(sources){
+ const active=sources.filter(s=>s.is_active);
+ const monitoring=active.filter(s=>s.monitoring_enabled);
+ const failures=sources.filter(s=>(Number(s.consecutive_failures)||0)>0);
+ const errors=sources.filter(s=>!!s.last_error);
+ $("sourceHealth").innerHTML=sources.length
+  ? `<div class="agent"><b>Source Health Summary</b><p class="muted">Total sources: ${sources.length} | Active: ${active.length} | Monitoring enabled: ${monitoring.length} | Inactive: ${sources.length-active.length}<br>Sources with consecutive failures: <span class="${failures.length?"bad":"good"}">${failures.length}</span> | Sources reporting a last error: <span class="${errors.length?"bad":"good"}">${errors.length}</span></p><p class="muted">Check each source below. A failed source is not automatically deleted or disabled.</p></div>`
+  : "No source health data available.";
  $("sourceList").innerHTML=sources.length?sources.map(s=>{
   const url=safeUrl(s.source_url);
   return `<div class="agent"><b>${esc(s.name)}</b><br>
