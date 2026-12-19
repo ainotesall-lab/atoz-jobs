@@ -271,12 +271,13 @@ function renderApprovals(tasks){
    <p>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</p>
    <p class="status">PDF Status: ${verified?"Admin verified":"PDF not verified"}</p>
    ${selected?`<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:""}
+   ${!verified&&safeUrl(t.extracted_data?.pdf_discovery_candidate?.pdf_url)?`<p class="warn">Discovered candidate only — NOT verified. <a href="${esc(safeUrl(t.extracted_data.pdf_discovery_candidate.pdf_url))}" target="_blank" rel="noopener">Inspect suggested PDF</a></p>`:""}
    ${verified && t.extracted_data?.pdf_reader?.status!=="completed_ocr" ? `<button class="green" data-action="scan-ocr" data-id="${esc(t.id)}">Run Scanned PDF OCR</button>` : ""}
    ${t.extracted_data?.pdf_reader?.status==="completed_ocr" ? `<p class="good">PDF text extraction complete. Admin must compare it with the original PDF.</p>` : ""}
    <p class="msg" data-ocr-msg="${esc(t.id)}"></p>
-   <label>Correct Official Notification PDF URL</label>
-   <input type="url" placeholder="Paste direct HTTPS PDF URL"
-    data-pdf-input="${esc(t.id)}" value="${esc(verified?a.url:(t.notification_url||""))}">
+   <label>Official Notification PDF URL — inspect and confirm before saving</label>
+   <input type="url" placeholder="Paste or confirm direct HTTPS PDF URL"
+    data-pdf-input="${esc(t.id)}" value="${esc(verified?a.url:(t.notification_url||t.extracted_data?.pdf_discovery_candidate?.pdf_url||""))}">
    <button class="secondary" data-action="save-pdf" data-id="${esc(t.id)}">Save Verified PDF</button>
    <button class="green" data-action="approve" data-id="${esc(t.id)}" ${verified?"":"disabled"}>Approve to Draft</button>
    <button class="red" data-action="reject" data-id="${esc(t.id)}">Reject</button>
