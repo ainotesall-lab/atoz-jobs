@@ -27,6 +27,11 @@ jobs:
 
       - name: Run verified PDF OCR
         env:
-          SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python3 scripts/nexora_verified_pdf_ocr.py
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "OCR skipped: configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in repository Actions secrets."
+            exit 0
+          fi
+          python3 scripts/nexora_verified_pdf_ocr.py
