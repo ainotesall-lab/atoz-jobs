@@ -498,6 +498,43 @@ add(other,others,"No other recent updates found.");
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Alert intelligence unavailable: "+e.message;stats.append(p);}
 }
 
+async function createPdfReviewTask(item,button){
+ if(!item||item.status!=="needs_ocr"||!item.detected_deadline||item.detected_deadline<new Date().toISOString().slice(0,10)){
+  say("summaryMsg","Only current needs-OCR candidates with a detected future deadline can be added for Admin review.",true);return;
+ }
+ const validHttps=value=>{try{const u=new URL(value);return u.protocol==="https:"?u:null;}catch{return null;}};
+ const official=validHttps(item.official_website),announcement=validHttps(item.announcement_url),pdf=validHttps(item.pdf_url);
+ if(!official||!announcement||!pdf){say("summaryMsg","Official website, announcement, and PDF must all be valid HTTPS URLs.",true);return;}
+ const host=official.hostname.toLowerCase();
+ const onOfficialHost=u=>u.hostname.toLowerCase()===host||u.hostname.toLowerCase().endsWith("."+host);
+ if(!onOfficialHost(announcement)||!onOfficialHost(pdf)){say("summaryMsg","Announcement and PDF must remain on the registered official domain or its subdomain.",true);return;}
+ if(!confirm("Create a pending Admin review task for this PDF candidate? The PDF will remain UNVERIFIED. No OCR, approval, Draft creation, or publishing will occur until Admin separately verifies it."))return;
+ button.disabled=true;button.textContent="Creating...";
+ try{
+  const duplicateKey="pdf-discovery:"+item.id;
+  const existing=await db.from("ai_job_tasks").select("id").eq("duplicate_key",duplicateKey).maybeSingle();
+  if(existing.error)throw existing.error;
+  if(existing.data){say("summaryMsg","A review task already exists for this PDF candidate. Open Human Review / AI Control Room to continue.");button.textContent="Task Already Created";return;}
+  const category=["latest_jobs","results","admit_cards","answer_keys","admissions","syllabus"].includes(item.category)?item.category:"latest_jobs";
+  const payload={
+   task_type:"job_update",title:item.title||"Official recruitment PDF requires review",
+   source_url:announcement.href,notification_url:null,
+   category,source_name:item.source_name||"Official source",official_website:official.origin,
+   status:"needs_approval",verification_status:"pending",
+   duplicate_key:duplicateKey,
+   review_reason:"Created from PDF discovery queue. Admin must inspect the official announcement and verify the exact PDF before OCR. Candidate PDF is not trusted yet.",
+   extracted_data:{
+    pdf_discovery_candidate:{queue_id:item.id,pdf_url:pdf.href,announcement_url:announcement.href,detected_deadline:item.detected_deadline,source_name:item.source_name||null,discovered_at:item.created_at,admin_verified:false},
+    pdf_reader:{status:"needs_ocr",extracted_text:"",detected_details:{}},
+    discovery_queue_status:item.status
+   }
+  };
+  const created=await db.from("ai_job_tasks").insert(payload).select("id").single();
+  if(created.error)throw created.error;
+  say("summaryMsg","Pending Admin review task created. Task ID: "+created.data.id+". PDF remains unverified; open AI Control Room and inspect it before selecting Save Verified PDF.");
+  button.textContent="Review Task Created";
+ }catch(e){say("summaryMsg","Could not create review task: "+e.message,true);button.disabled=false;button.textContent="Create Pending Admin Review Task";}
+}
 async function loadDiscoveredPdfQueue(){
  const stats=$("pdfQueueStats"),root=$("pdfQueueItems");stats.replaceChildren();root.replaceChildren();
  try{
@@ -515,6 +552,10 @@ async function loadDiscoveredPdfQueue(){
    const addLink=(url,label)=>{try{const u=new URL(url);if(u.protocol!=="https:")return;const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;a.style.display="inline-block";a.style.margin="4px 12px 4px 0";box.append(a);}catch{}};
    addLink(item.announcement_url||item.official_website,"Open official announcement");
    addLink(item.pdf_url,"Open discovered PDF");
+   if(item.status==="needs_ocr"&&item.detected_deadline&&item.detected_deadline>=new Date().toISOString().slice(0,10)){
+    const promote=document.createElement("button");promote.className="reportAction";promote.textContent="Create Pending Admin Review Task";
+    promote.addEventListener("click",()=>createPdfReviewTask(item,promote));box.append(promote);
+   }
    root.append(box);
   });
   const note=document.createElement("p");note.className="muted";note.textContent="Showing up to 100 newest records. A scanned or quarantined PDF is not automatically trusted. To enable OCR, first create or locate its pending AI task and verify the exact PDF in Human Review.";root.append(note);
