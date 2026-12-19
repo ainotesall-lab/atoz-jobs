@@ -251,7 +251,7 @@ addRows(pdf,noPdfRows,"All pending tasks currently have a PDF or notification li
 async function loadSourceCandidates(){
 const root=$("sourceCandidates");root.replaceChildren();
 try{
-const {data,error}=await db.from("ai_source_discovery_candidates").select("id,source_name,source_url,official_domain,sector,discovered_from,confidence,created_at").eq("status","pending_admin_review").order("confidence",{ascending:false}).order("created_at",{ascending:false}).limit(100);
+const {data,error}=await db.from("ai_source_discovery_candidates").select("id,source_name,source_url,official_domain,sector,discovered_from,confidence,created_at").eq("status","pending_admin_review").order("confidence",{ascending:false}).order("created_at",{ascending:false}).limit(200);
 if(error)throw error;
 const rows=data||[];$("sourceCandidateSummary").textContent=rows.length+" source candidates awaiting Admin verification. These are directory leads, not yet trusted sources.";
 if(!rows.length){const p=document.createElement("p");p.className="muted";p.textContent="No source candidates are waiting for review.";root.append(p);return;}
