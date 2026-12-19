@@ -783,7 +783,7 @@ async function loadSourceCandidates(){
 const root=$("sourceCandidates");root.replaceChildren();
 const term=$("sourceCandidateSearch").value.trim(),offset=sourceCandidatePage*sourceCandidatePageSize;
 try{
-let query=db.from("ai_source_discovery_candidates").select("id,source_name,source_url,official_domain,sector,discovered_from,confidence,created_at",{count:"exact"}).eq("status","pending_admin_review").order("confidence",{ascending:false}).order("created_at",{ascending:false}).range(offset,offset+sourceCandidatePageSize-1);
+let query=db.from("ai_source_discovery_candidates").select("id,source_name,source_url,official_domain,sector,discovered_from,evidence_title,confidence,created_at",{count:"exact"}).eq("status","pending_admin_review").order("confidence",{ascending:false}).order("created_at",{ascending:false}).range(offset,offset+sourceCandidatePageSize-1);
 if(term)query=query.ilike("source_name","%"+term.replace(/[%_\\]/g,"\\\\$&")+"%");
 const {data,error,count}=await query;if(error)throw error;
 const rows=data||[],total=count||0,totalPages=Math.max(1,Math.ceil(total/sourceCandidatePageSize));
@@ -795,12 +795,12 @@ if(!rows.length){const p=document.createElement("p");p.className="muted";p.textC
 rows.forEach(item=>{
 const box=document.createElement("div");box.className="reportItem";
 const title=document.createElement("strong");title.textContent=item.source_name||"Unnamed source";
-const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.sector||"Unclassified")+" · Domain: "+(item.official_domain||"unknown")+" · Confidence: "+Math.round(Number(item.confidence||0)*100)+"%";
+const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.sector||"Unclassified")+" · Domain: "+(item.official_domain||"unknown")+" · Discovery score: "+Math.round(Number(item.confidence||0)*100)+"% (not verification)";
 const link=document.createElement("a");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open source website";link.style.display="inline-block";link.style.margin="5px 12px 5px 0";
-const evidence=document.createElement("p");evidence.className="muted";evidence.textContent="Discovered from: "+(item.discovered_from||"Directory source");
+const evidence=document.createElement("p");evidence.className="muted";evidence.textContent="Discovery origin: "+(item.discovered_from||"Directory source")+(item.evidence_title?" · Evidence: "+item.evidence_title:"");
 const approve=document.createElement("button");approve.className="reportAction";approve.textContent="Approve & Monitor";
 approve.addEventListener("click",async()=>{
-if(!confirm("Verify this is the correct official recruitment / employment portal before approving. Add it to monitored sources?"))return;
+let expectedHost="";try{expectedHost=new URL(item.source_url).hostname.toLowerCase().replace(/^www\\./,"");}catch{alert("Invalid source URL. This candidate cannot be approved.");return;}const declaredHost=String(item.official_domain||"").toLowerCase().replace(/^www\\./,"");if(!expectedHost||expectedHost!==declaredHost){alert("The source URL host does not match the declared official domain. Keep this candidate pending and investigate it.");return;}const typedHost=prompt("Open and verify the official website first. Then type this exact domain to approve monitoring only:\\n"+expectedHost);if(typedHost===null)return;if(typedHost.trim().toLowerCase().replace(/^www\\./,"")!==expectedHost){alert("Domain confirmation did not match. No source was approved.");return;}if(!confirm("Add this verified official source to monitoring? This does not approve or publish any job."))return;
 approve.disabled=true;
 try{const {data,error}=await db.rpc("admin_review_source_candidate",{p_candidate_id:item.id,p_decision:"approve",p_notes:"Verified and approved by Admin from the official directory."});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Approval failed.");say("summaryMsg","Source approved and monitoring enabled. Job publishing remains Admin-controlled.");await loadSourceCandidates();await refreshOverview();}
 catch(e){say("summaryMsg","Could not approve source: "+e.message,true);approve.disabled=false;}
