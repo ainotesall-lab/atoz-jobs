@@ -264,12 +264,11 @@ $("qualityReport").textContent="Report date: "+(d.report_date||"—")+" · Gener
 $("qualityAlerts").textContent="Duplicate groups: "+(d.duplicate_groups??0)+" · Data validation items: "+(d.validation_issues??0)+" · Drafts: "+(d.draft_jobs??0)+" · Published: "+(d.published_jobs??0)+" · Pending AI review: "+(d.pending_ai_review??0)+". Recruitment fields are checked only for recruitment job types; result and other notice types are not flagged for vacancies or application deadlines. Alerts require Admin review; no job status is changed.";
 const dupRoot=$("duplicateDetails"),valRoot=$("validationDetails");dupRoot.replaceChildren();valRoot.replaceChildren();
 const deadlineRoot=$("deadlineDetails");deadlineRoot.replaceChildren();
+const addEmpty=(root,msg)=>{const p=document.createElement("p");p.className="muted";p.textContent=msg;root.append(p);};
+const addAction=(root,label,tab)=>{const b=document.createElement("button");b.className="reportAction secondary";b.textContent=label;b.addEventListener("click",()=>openTab(tab));root.append(b);};
 const deadlines=d.deadlines||[];
 if(!deadlines.length)addEmpty(deadlineRoot,"No published job deadlines within the next 7 days and no expired published jobs were detected.");
 deadlines.forEach(item=>{const box=document.createElement("div");box.className="reportItem";const title=document.createElement("strong");title.textContent=(item.type==="expired"?"Expired · ":"Due soon · ")+(item.title||"Untitled job");box.append(title);const p=document.createElement("p");p.textContent="Job ID: "+item.job_id+" · Last date: "+item.last_date+" · "+(item.days_remaining<0?Math.abs(item.days_remaining)+" days overdue":item.days_remaining===0?"Deadline is today":item.days_remaining+" days remaining");box.append(p);addAction(box,"Open Job Management","jobs");deadlineRoot.append(box);});
-
-const addEmpty=(root,msg)=>{const p=document.createElement("p");p.className="muted";p.textContent=msg;root.append(p);};
-const addAction=(root,label,tab)=>{const b=document.createElement("button");b.className="reportAction secondary";b.textContent=label;b.addEventListener("click",()=>openTab(tab));root.append(b);};
 const dup=d.duplicates||[];
 if(!dup.length)addEmpty(dupRoot,"No duplicate candidates were detected in this report.");
 dup.forEach(item=>{const box=document.createElement("div");box.className="reportItem";const title=document.createElement("strong");title.textContent=item.type==="task_duplicate_key"?"Repeated AI task key":item.type==="job_url"?"Matching job URL":"Matching title and deadline";box.append(title);(item.titles||[]).forEach((name,i)=>{const p=document.createElement("p");p.textContent=(item.ids||[])[i]+" · "+name;box.append(p);});addAction(box,"Open Human Review","review");dupRoot.append(box);});
