@@ -80,6 +80,9 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Admin Action Priority Queue</h3><button id="refreshPriority" class="secondary reportAction">Refresh Priority Queue</button></div><p class="muted">Surfaces tasks that need a concrete Admin action first. Priority is based on exact PDF URL matching, verification state, OCR text, and deadline. This is a read-only queue: it never verifies, approves, rejects, creates drafts, or publishes.</p><div id="priorityStats" class="triageGrid"><p class="muted">Loading priority queue...</p></div><div class="reportLists"><div class="reportList"><h4>Current Notices — Verify PDF First</h4><div id="priorityVerify" class="muted">Loading...</div></div><div class="reportList"><h4>OCR Text — Needs Admin Validation</h4><div id="priorityOcr" class="muted">Loading...</div></div></div><div class="reportList" style="margin-top:12px"><h4>Tasks Missing PDF Links</h4><div id="priorityMissing" class="muted">Loading...</div></div></div>
+
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Missing PDF Recovery AI</h3><button id="runMissingPdfRecovery" class="secondary reportAction" type="button">Scan Official Pages</button></div><p class="muted">Scans up to 8 newest pending tasks without a PDF link. It only checks active, monitored official sources and suggests same-domain PDF links with matching notice signals. Suggestions are saved for review only: notification URLs are not attached, PDFs are not verified, and no task is approved or published.</p><p id="missingPdfRecoveryStatus" class="muted" aria-live="polite">Run a scan to inspect possible official PDF links.</p><div id="missingPdfRecoveryResults"></div></div>
+
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportList" style="margin-top:12px"><h4>Notice Type Signals</h4><p class="muted">Keyword-based suggestions only. Admin must confirm the actual notice type from the official source.</p><div id="triageTypes" class="reportLists"><p class="muted">Loading...</p></div></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
 
 
@@ -256,6 +259,35 @@ async function loadAdminPriorityQueue(){
   addList(ocr,ocrNeedsValidation,"No OCR text is currently waiting for Admin validation.");
   addList(missing,noPdf,"No pending tasks are missing PDF links.");
  }catch(e){[stats,verify,ocr,missing].forEach(x=>{const p=document.createElement("p");p.className="muted";p.textContent="Priority queue unavailable: "+e.message;x.append(p);});}
+}
+
+
+async function runMissingPdfRecovery(){
+ const button=$("runMissingPdfRecovery"),status=$("missingPdfRecoveryStatus"),root=$("missingPdfRecoveryResults");
+ button.disabled=true;status.textContent="Scanning official announcement pages...";root.replaceChildren();
+ try{
+  const {data,error}=await db.functions.invoke("missing-pdf-recovery",{body:{limit:8}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Recovery scan did not complete");
+  const r=data.results||{},summary=r.scanned??0;
+  status.textContent="Scan completed · "+summary+" checked · "+(r.withCandidates||0)+" with suggestions · "+(r.noMatch||0)+" without matches · "+(r.failed||0)+" failed. No PDF was attached or verified.";
+  const items=r.results||[];
+  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No eligible missing-PDF tasks were found in this batch.";root.append(p);}
+  items.forEach(item=>{
+   const box=document.createElement("div");box.className="triageItem";
+   const title=document.createElement("strong");title.textContent=item.title||"Untitled task";box.append(title);
+   const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.category||"Unclassified")+" · "+(item.status||"unknown");box.append(meta);
+   if(item.reason){const reason=document.createElement("p");reason.className="muted";reason.textContent=item.reason;box.append(reason);}
+   (item.candidates||[]).forEach((candidate,index)=>{
+    const line=document.createElement("p");line.className="muted";
+    const label=document.createElement("span");label.textContent=(index+1)+". "+(candidate.label||"Possible PDF")+" · title match "+Math.round((candidate.title_match_score||0)*100)+"%";line.append(label,document.createTextNode(" · "));
+    const a=document.createElement("a");a.href=candidate.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open suggested PDF";line.append(a);box.append(line);
+   });
+   if(item.id){const note=document.createElement("p");note.className="muted";note.textContent="Task ID: "+item.id;box.append(note);}
+   root.append(box);
+  });
+ }catch(e){status.textContent="Recovery scan unavailable: "+e.message;}
+ finally{button.disabled=false;}
 }
 
 async function loadPendingTriage(){
@@ -691,6 +723,7 @@ finally{$("loginBtn").disabled=false;}
 $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
 $("refreshSources").addEventListener("click",loadSourceCandidates);
 $("refreshPriority").addEventListener("click",loadAdminPriorityQueue);
+$("runMissingPdfRecovery").addEventListener("click",runMissingPdfRecovery);
 $("refreshPdfQueue").addEventListener("click",loadDiscoveredPdfQueue);
 $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);
 $("refreshFreshness").addEventListener("click",loadNoticeFreshness);
