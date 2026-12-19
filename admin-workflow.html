@@ -83,6 +83,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Missing PDF Recovery AI</h3><button id="runMissingPdfRecovery" class="secondary reportAction" type="button">Scan Official Pages</button></div><p class="muted">Scans up to 8 newest pending tasks without a PDF link. It only checks active, monitored official sources and suggests same-domain PDF links with matching notice signals. Suggestions are saved for review only: notification URLs are not attached, PDFs are not verified, and no task is approved or published.</p><p id="missingPdfRecoveryStatus" class="muted" aria-live="polite">Run a scan to inspect possible official PDF links.</p><div id="missingPdfRecoveryResults"></div></div>
 
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Notice Status Checker AI</h3><button id="runNoticeStatusCheck" class="secondary reportAction" type="button">Check Verified Notices</button></div><p class="muted">Checks up to 6 Admin-verified PDF tasks against their registered official announcement pages for possible corrigenda, deadline extensions, withdrawals, cancellations, postponements or superseding notices. Results are evidence prompts only. No deadline, PDF URL, task status, approval or publication is changed.</p><p id="noticeStatusMessage" class="muted" aria-live="polite">Run a check to inspect official announcement pages.</p><div id="noticeStatusResults"></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportList" style="margin-top:12px"><h4>Notice Type Signals</h4><p class="muted">Keyword-based suggestions only. Admin must confirm the actual notice type from the official source.</p><div id="triageTypes" class="reportLists"><p class="muted">Loading...</p></div></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
 
 
@@ -289,6 +290,40 @@ async function runMissingPdfRecovery(){
    root.append(box);
   });
  }catch(e){status.textContent="Recovery scan unavailable: "+e.message;}
+ finally{button.disabled=false;}
+}
+
+async function runNoticeStatusCheck(){
+ const button=$("runNoticeStatusCheck"),status=$("noticeStatusMessage"),root=$("noticeStatusResults");
+ button.disabled=true;status.textContent="Checking registered official announcement pages...";root.replaceChildren();
+ try{
+  const {data,error}=await db.functions.invoke("notice-status-checker",{body:{}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Notice status scan failed");
+  const r=data.results||{};
+  status.textContent="Scan complete · "+(r.scanned||0)+" checked · "+(r.possibleChanges||0)+" possible notice changes · "+(r.clearSignals||0)+" with no detected change signal · "+(r.errors||0)+" errors. No task status or PDF was changed.";
+  const items=r.results||[];
+  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No Admin-verified pending notices were eligible for this scan.";root.append(p);}
+  items.forEach(item=>{
+   const card=document.createElement("div");card.className="triageItem";
+   const title=document.createElement("strong");title.textContent=item.title||"Untitled notice";card.append(title);
+   const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.source_name||"Official source")+" · "+(item.category||"Unclassified");card.append(meta);
+   if(item.error){const err=document.createElement("p");err.className="muted";err.textContent="Could not check: "+item.error;card.append(err);}
+   else{
+    const report=item.report||{},flag=document.createElement("p");flag.className=report.signals?.length?"warn":"muted";
+    flag.textContent=report.signals?.length?"Possible notice change detected — Admin comparison required.":"No matching change signal found. This does not prove the notice is still current.";card.append(flag);
+    (report.signals||[]).forEach(signal=>{
+     const p=document.createElement("p");p.className="muted";p.textContent=signal.type.replaceAll("_"," ")+" · matching title terms: "+(signal.matched_title_terms||[]).join(", ");card.append(p);
+     if(signal.snippet){const q=document.createElement("p");q.className="muted";q.textContent=signal.snippet;card.append(q);}
+    });
+    const links=document.createElement("p");links.className="muted";
+    const addLink=(url,label)=>{if(!url||!/^https:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;links.append(a,document.createTextNode(" · "));};
+    addLink(report.source_page,"Open official announcement");addLink(report.pdf_url,"Open verified PDF");card.append(links);
+    const checked=document.createElement("p");checked.className="muted";checked.textContent="Checked: "+(report.checked_at||"unknown")+" · HTTP "+(report.source_http_status||"unknown");card.append(checked);
+   }
+   root.append(card);
+  });
+ }catch(e){status.textContent="Notice status check unavailable: "+(e.message||String(e));}
  finally{button.disabled=false;}
 }
 
@@ -726,6 +761,7 @@ $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidate
 $("refreshSources").addEventListener("click",loadSourceCandidates);
 $("refreshPriority").addEventListener("click",loadAdminPriorityQueue);
 $("runMissingPdfRecovery").addEventListener("click",runMissingPdfRecovery);
+$("runNoticeStatusCheck").addEventListener("click",runNoticeStatusCheck);
 $("refreshPdfQueue").addEventListener("click",loadDiscoveredPdfQueue);
 $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);
 $("refreshFreshness").addEventListener("click",loadNoticeFreshness);
