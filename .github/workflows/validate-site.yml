@@ -19,6 +19,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate NEXORA OCR Python syntax
+        run: python3 -m py_compile scripts/nexora_verified_pdf_ocr.py
       - name: Validate website files and scripts
         run: |
           node <<'NODE'
