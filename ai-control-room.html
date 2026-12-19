@@ -264,12 +264,20 @@ function renderApprovals(tasks){
   const verified=a.admin_verified===true&&a.url===t.notification_url;
   const official=safeUrl(t.source_url);
   const selected=verified?safeUrl(a.url):"";
+  const noticeCheck=t.extracted_data?.notice_status_check||null;
+  const noticeSignals=Array.isArray(noticeCheck?.signals)?noticeCheck.signals:[];
+  const noticeStatusHtml=noticeCheck
+   ? (noticeSignals.length
+      ? `<div class="warn"><b>Notice Status Check: Possible change detected</b><p>Compare the original notification with the latest official page before approval.</p>${noticeSignals.map(s=>`<p>${esc(String(s.type||"possible change").replaceAll("_"," "))} — ${esc((s.matched_title_terms||[]).join(", "))}</p>`).join("")}${noticeCheck.source_page&&safeUrl(noticeCheck.source_page)?`<p><a href="${esc(safeUrl(noticeCheck.source_page))}" target="_blank" rel="noopener">Recheck Official Announcement</a></p>`:""}<p class="muted">Last checked: ${esc(date(noticeCheck.checked_at))}</p></div>`
+      : `<div class="status"><b>Notice Status Check: No change signal found</b><p class="muted">This does not prove that the notice is current. Verify the latest official notice before approval.</p><p class="muted">Last checked: ${esc(date(noticeCheck.checked_at))}</p></div>`)
+   : `<div class="warn"><b>Notice Status Check: Not yet checked</b><p>Check the latest official announcement for corrigenda, extensions, withdrawals or revised notices before approving.</p></div>`;
   return `<div class="taskcard">
    <b>${esc(t.title||"Untitled")}</b>
    <p class="muted">Source: ${esc(t.source_name||"Unknown")}<br>
    Category: ${esc(t.category||"-")}<br>Department: ${esc(t.department||"-")}</p>
    <p>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</p>
    <p class="status">PDF Status: ${verified?"Admin verified":"PDF not verified"}</p>
+   ${noticeStatusHtml}
    ${selected?`<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:""}
     ${!verified&&safeUrl(t.extracted_data?.pdf_discovery_candidate?.pdf_url)?`<p class="warn">Discovered candidate only — NOT verified. <a href="${esc(safeUrl(t.extracted_data.pdf_discovery_candidate.pdf_url))}" target="_blank" rel="noopener">Inspect suggested PDF</a></p>`:""}
     ${!verified&&(t.extracted_data?.pdf_recovery?.candidates||[]).length?`<div class="warn"><p>Missing PDF Recovery AI suggestions — inspect the official PDF before saving.</p>${t.extracted_data.pdf_recovery.candidates.slice(0,3).map((x,i)=>{const u=safeUrl(x.url);return u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Suggested PDF ${i+1}: ${esc(x.label||"Open PDF")} (${Math.round((x.title_match_score||0)*100)}% title match)</a></p>`:"";}).join("")}</div>`:""}
@@ -454,7 +462,6 @@ async function runScannedOcr(id,button){
 
 async function updateTask(id,action){
  if(action==="save-pdf"){await saveVerifiedPdf(id);return;}
- if(action==="approve"&&!confirm("Have you checked that this PDF belongs to this exact recruitment? Approve to Draft? It will NOT be published automatically."))return;
  let rejectionReason="";
  if(action==="reject"){
   rejectionReason=prompt("Enter a clear rejection reason (minimum 10 characters):")||"";
@@ -470,6 +477,12 @@ async function updateTask(id,action){
    const a=task.extracted_data?.pdf_attachment;
    if(a?.admin_verified!==true||!a.url||a.url!==task.notification_url)
     throw new Error("Save and verify the correct PDF before approval.");
+   const check=task.extracted_data?.notice_status_check;
+   const signals=Array.isArray(check?.signals)?check.signals:[];
+   if(signals.length){
+    const kinds=[...new Set(signals.map(x=>String(x.type||"possible change").replaceAll("_"," ")))].join(", ");
+    if(!confirm("WARNING: NEXORA detected possible official notice changes: "+kinds+". Have you opened the latest official announcement and original PDF, confirmed whether the notice is still valid, and checked any corrigendum, extension or withdrawal? Continue to Draft only if verified. This will NOT publish the job."))return;
+   }else if(!confirm("Have you checked the latest official announcement and confirmed this exact PDF belongs to this recruitment? A clean automated scan does not guarantee the notice is current. Approve to Draft? It will NOT be published automatically."))return;
    const {error}=await db.rpc("approve_ai_task",{p_task_id:id});
    if(error)throw error;
    msg("mainMsg","Approved to Draft. Open Admin Panel to review and publish manually.");
