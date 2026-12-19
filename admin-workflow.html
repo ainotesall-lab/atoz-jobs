@@ -83,6 +83,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Notice Freshness & Deadline Intelligence</h3><button id="refreshFreshness" class="secondary reportAction">Refresh Freshness</button></div><p class="muted">Read-only date-based prioritisation for pending tasks. Deadlines and discovery age are indicators only; Admin must verify the official notice and any extension/corrigendum. No task or job status is changed.</p><div id="freshnessStats" class="triageGrid"><p class="muted">Loading freshness analysis...</p></div><div class="reportLists"><div class="reportList"><h4>Expired / Deadline Passed</h4><div id="freshExpired" class="muted">Loading...</div></div><div class="reportList"><h4>Deadline Approaching (7 Days)</h4><div id="freshSoon" class="muted">Loading...</div></div><div class="reportList"><h4>Older Pending Tasks (30+ Days)</h4><div id="freshStale" class="muted">Loading...</div></div><div class="reportList"><h4>Missing / Unclear Deadlines</h4><div id="freshMissing" class="muted">Loading...</div></div></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Duplicate & Superseded Notice Review</h3><button id="refreshDuplicateNotice" class="secondary reportAction">Scan Pending Notices</button></div><p class="muted">Read-only grouping of pending tasks using duplicate keys and matching source/title signals. Identical groups may be duplicate captures; changed links or deadlines may indicate a revised notice. These are review flags only. Nothing is deleted, merged, rejected, approved or published.</p><div id="duplicateNoticeStats" class="triageGrid"><p class="muted">Scanning...</p></div><div id="duplicateNoticeResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Notice Change Detector</h3><button id="refreshChangeDetector" class="secondary reportAction">Compare Notices</button></div><p class="muted">Read-only heuristic comparison of pending notices from the same source. Similar titles with changed deadlines or PDF links are possible revisions only, not confirmed corrigenda. Admin must compare both official notices. No task is linked, approved or changed.</p><div id="changeDetectorStats" class="triageGrid"><p class="muted">Loading notice comparisons...</p></div><div id="changeDetectorResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Alert Intelligence</h3><button id="refreshAlertIntel" class="secondary reportAction">Refresh Alerts</button></div><p class="muted">Read-only keyword intelligence for newly discovered notices. Signals are suggestions, not proof. Admin must open the official source and confirm every notice. No task is changed automatically.</p><div id="alertIntelStats" class="triageGrid"><p class="muted">Loading alert intelligence...</p></div><div class="reportLists"><div class="reportList"><h4>Potential Recruitment Notices</h4><div id="alertRecruitment" class="muted">Loading...</div></div><div class="reportList"><h4>Other Updates / Possible False Positives</h4><div id="alertOther" class="muted">Loading...</div></div></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Source Discovery</h3><button id="refreshSources" class="secondary reportAction">Refresh Sources</button></div><p class="muted">NEXORA discovers additional portals from trusted directories. Review each source before it is added to the monitored registry. Approving a source enables discovery monitoring only; it never approves or publishes a job.</p><p id="sourceCandidateSummary" class="muted">Loading source candidates...</p><label for="sourceCandidateSearch">Search source name</label><input id="sourceCandidateSearch" type="search" placeholder="Search pending source names..." autocomplete="off"><div id="sourceCandidates"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="sourcePrev" class="secondary reportAction" type="button">Previous</button><span id="sourcePageInfo" class="muted" aria-live="polite">Page 1</span><button id="sourceNext" class="secondary reportAction" type="button">Next</button></div></div>
@@ -179,7 +180,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();
+checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -275,6 +276,31 @@ render(roots[4],missing,"All pending tasks have a parseable deadline.",x=>"No va
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Freshness analysis unavailable: "+e.message;roots[0].append(p);}
 }
 \n
+
+async function loadDuplicateNoticeReview(){
+ const stats=$("duplicateNoticeStats"),root=$("duplicateNoticeResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
+ try{
+  const {data,error}=await db.from("ai_job_tasks").select("id,title,source_name,last_date,notification_url,source_url,duplicate_key,created_at").eq("status","needs_approval").order("created_at",{ascending:false}).limit(1000);if(error)throw error;
+  const rows=data||[],norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),groups=new Map();
+  rows.forEach(t=>{
+   const key=t.duplicate_key?("key:"+String(t.duplicate_key).toLowerCase().trim()):("title:"+norm(t.source_name)+"|"+norm(t.title));
+   if(!norm(t.title))return;const list=groups.get(key)||[];list.push(t);groups.set(key,list);
+  });
+  const duplicateGroups=[...groups.values()].filter(g=>g.length>1).sort((a,b)=>b.length-a.length);
+  const items=duplicateGroups.map(g=>{const dates=[...new Set(g.map(x=>x.last_date).filter(Boolean))],urls=[...new Set(g.map(x=>x.notification_url||x.source_url).filter(Boolean))];return {items:g,dates,urls,revisionHint:dates.length>1||urls.length>1};});
+  [["Pending notices scanned",rows.length],["Repeated groups",items.length],["Groups with changed deadline/link",items.filter(x=>x.revisionHint).length]].forEach(([label,value])=>{const box=document.createElement("div");box.className="triageStat";const strong=document.createElement("b");strong.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(strong,span);stats.append(box);});
+  if(!items.length){const p=document.createElement("p");p.className="muted";p.textContent="No repeated duplicate-key or exact source/title groups found in this pending-task sample.";root.append(p);return;}
+  items.slice(0,25).forEach((g,index)=>{
+   const box=document.createElement("div");box.className="triageItem";const heading=document.createElement("strong");heading.textContent=(g.revisionHint?"Possible revised notice":"Possible duplicate capture")+" · Group "+(index+1)+" · "+g.items.length+" records";box.append(heading);
+   g.items.slice(0,6).forEach((t,i)=>{const p=document.createElement("p");p.textContent=(i+1)+". "+(t.title||"Untitled")+" · "+(t.source_name||"Unknown source")+" · Deadline: "+(t.last_date||"Not recorded");box.append(p);const url=t.notification_url||t.source_url;try{const u=new URL(url);if(u.protocol==="https:"){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open official notice "+(i+1);box.append(a);}}catch{}});
+   if(g.items.length>6){const more=document.createElement("p");more.className="muted";more.textContent="+"+(g.items.length-6)+" additional records in this group.";box.append(more);}
+   const note=document.createElement("p");note.className="muted";note.textContent="Review the original publication dates and official PDFs. Similarity is not proof that a notice is duplicate or superseded.";box.append(note);
+   const btn=document.createElement("button");btn.className="secondary reportAction";btn.textContent="Open Human Review";btn.addEventListener("click",()=>openTab("review"));box.append(btn);root.append(box);
+  });
+  if(items.length>25){const p=document.createElement("p");p.className="muted";p.textContent="Showing 25 of "+items.length+" groups.";root.append(p);}
+ }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Duplicate review unavailable: "+e.message;root.append(p);}
+}
+
 async function loadRecruitmentChangeDetector(){
  const stats=$("changeDetectorStats"),root=$("changeDetectorResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
  try{
@@ -430,6 +456,7 @@ $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidate
 $("refreshSources").addEventListener("click",loadSourceCandidates);
 $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);\n$("refreshFreshness").addEventListener("click",loadNoticeFreshness);
 $("refreshChangeDetector").addEventListener("click",loadRecruitmentChangeDetector);
+$("refreshDuplicateNotice").addEventListener("click",loadDuplicateNoticeReview);
 $("sourcePrev").addEventListener("click",()=>{if(sourceCandidatePage>0){sourceCandidatePage--;loadSourceCandidates();}});
 $("sourceNext").addEventListener("click",()=>{sourceCandidatePage++;loadSourceCandidates();});
 $("sourceCandidateSearch").addEventListener("input",()=>{sourceCandidatePage=0;loadSourceCandidates();});
