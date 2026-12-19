@@ -411,7 +411,7 @@ if(requestedStatus==="published"){
   msg("formMsg","Publishing blocked: add an official website or official notification PDF link first.",true);
   return;
  }
- const confirmation=confirm("Publish this update now?\\n\\n"+title+"\\nSection: "+val("jobType")+"\\n\\nConfirm that the details and official links were checked. Only continue if this update is ready for the public website.");
+ const confirmation=confirm("Publish this update now?\n\n"+title+"\nSection: "+val("jobType")+"\n\nConfirm that the details and official links were checked. Only continue if this update is ready for the public website.");
  if(!confirmation)return;
 }
 
@@ -569,8 +569,8 @@ if(status==="published"){
   alert("Publishing blocked: this update needs an official website or official notification PDF link.");
   return;
  }
- if(!confirm("Publish this update now?\\n\\n"+j.title+"\\nSection: "+(j.job_type||"latest_jobs")+"\\n\\nConfirm that you checked the official source and all details."))return;
-}else if(!confirm("Move this published update back to Draft?\\n\\n"+j.title))return;
+ if(!confirm("Publish this update now?\n\n"+j.title+"\nSection: "+(j.job_type||"latest_jobs")+"\n\nConfirm that you checked the official source and all details."))return;
+}else if(!confirm("Move this published update back to Draft?\n\n"+j.title))return;
 const {data,error}=await db.from("jobs").update({status}).eq("id",j.id).select("id").maybeSingle();
 
 if(error){
