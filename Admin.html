@@ -600,6 +600,8 @@ $("loginBox").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 $("logoutTop").classList.remove("hidden");
 await load();
+const initialSearch=new URLSearchParams(location.search).get("search");
+if(initialSearch){$("adminSearch").value=initialSearch;render();$("list").scrollIntoView({behavior:"smooth",block:"start"});}
 }
 
 $("loginForm").onsubmit=async e=>{
