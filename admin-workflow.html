@@ -80,6 +80,8 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportList" style="margin-top:12px"><h4>Notice Type Signals</h4><p class="muted">Keyword-based suggestions only. Admin must confirm the actual notice type from the official source.</p><div id="triageTypes" class="reportLists"><p class="muted">Loading...</p></div></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
+
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Alert Intelligence</h3><button id="refreshAlertIntel" class="secondary reportAction">Refresh Alerts</button></div><p class="muted">Read-only keyword intelligence for newly discovered notices. Signals are suggestions, not proof. Admin must open the official source and confirm every notice. No task is changed automatically.</p><div id="alertIntelStats" class="triageGrid"><p class="muted">Loading alert intelligence...</p></div><div class="reportLists"><div class="reportList"><h4>Potential Recruitment Notices</h4><div id="alertRecruitment" class="muted">Loading...</div></div><div class="reportList"><h4>Other Updates / Possible False Positives</h4><div id="alertOther" class="muted">Loading...</div></div></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Source Discovery</h3><button id="refreshSources" class="secondary reportAction">Refresh Sources</button></div><p class="muted">NEXORA discovers additional portals from trusted directories. Review each source before it is added to the monitored registry. Approving a source enables discovery monitoring only; it never approves or publishes a job.</p><p id="sourceCandidateSummary" class="muted">Loading source candidates...</p><label for="sourceCandidateSearch">Search source name</label><input id="sourceCandidateSearch" type="search" placeholder="Search pending source names..." autocomplete="off"><div id="sourceCandidates"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="sourcePrev" class="secondary reportAction" type="button">Previous</button><span id="sourcePageInfo" class="muted" aria-live="polite">Page 1</span><button id="sourceNext" class="secondary reportAction" type="button">Next</button></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Daily AI Quality Report</h3><button id="runAuditNow" class="secondary reportAction">Run Audit Now</button></div><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportList" style="margin-top:12px"><h4>Job Deadline Alerts</h4><div id="deadlineDetails" class="muted">No deadline report loaded.</div></div><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
 </div>
@@ -174,7 +176,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadSourceCandidates();
+checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -249,6 +251,32 @@ addRows(content,[...generalRows,...resultRows.filter(t=>!generalRows.includes(t)
 addRows(pdf,noPdfRows,"All pending tasks currently have a PDF or notification link.");
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Triage unavailable: "+e.message;stats.append(p);}
 }
+
+async function loadRecruitmentAlertIntelligence(){
+const stats=$("alertIntelStats"),recruitment=$("alertRecruitment"),other=$("alertOther");
+if(!stats||!recruitment||!other)return;
+stats.replaceChildren();recruitment.replaceChildren();other.replaceChildren();
+try{
+const {data,error}=await db.from("ai_job_tasks").select("id,title,category,task_type,source_name,last_date,notification_url,source_url,created_at,extracted_data").eq("status","needs_approval").order("created_at",{ascending:false}).limit(500);
+if(error)throw error;
+const rows=data||[],now=Date.now(),days7=7*24*60*60*1000;
+const textOf=t=>[t.title,t.category,t.task_type,t.extracted_data?.title,t.extracted_data?.pdf_reader?.extracted_text,t.extracted_data?.automated_pdf_precheck?.extracted_text_preview].filter(Boolean).join(" ").toLowerCase();
+const jobWords=/(recruitment|vacanc(?:y|ies)|appointment|engagement|apply online|application form|post of|posts of|direct recruitment|selection process|walk.?in interview|career opportunity|hiring|staff nurse|junior assistant|technician|scientist|apprentice|constable|officer|faculty|professor|non.?teaching|group [abc])/i;
+const otherWords=/(recruitment rules|service rules|office memorandum|policy|guidelines|annual report|tender|expression of interest|corrigendum to rules|gazette|notification regarding|admit card|call letter|answer key|result|merit list|syllabus|prospectus|counselling|admission)/i;
+const oldGuidance=/(recruitment rules|service rules|policy|guidelines|office memorandum|annual report|gazette|tender|expression of interest)/i;
+const isRecent=t=>{const d=Date.parse(t.created_at||"");return Number.isFinite(d)&&now-d<=days7;};
+const recent=rows.filter(isRecent);
+const classify=t=>{const s=textOf(t);if(oldGuidance.test(s))return {kind:"other",reason:"Policy / rules / general document keywords"};if(/(result|merit list|answer key|admit card|call letter|syllabus|admission|counselling)/i.test(s))return {kind:"other",reason:"Result / exam / admission update keywords"};if(jobWords.test(s))return {kind:"job",reason:"Recruitment / vacancy / appointment keywords"};return {kind:"other",reason:"No clear recruitment signal"};};
+const classified=recent.map(t=>({task:t,...classify(t)}));
+const jobs=classified.filter(x=>x.kind==="job"),others=classified.filter(x=>x.kind==="other");
+const metrics=[["Pending tasks scanned",rows.length],["New tasks (last 7 days)",recent.length],["Potential recruitment",jobs.length],["Other / uncertain updates",others.length]];
+metrics.forEach(([label,value])=>{const box=document.createElement("div");box.className="triageStat";const b=document.createElement("b");b.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(b,span);stats.append(box);});
+const add=(root,list,empty)=>{if(!list.length){const p=document.createElement("p");p.className="muted";p.textContent=empty;root.append(p);return;}list.slice(0,12).forEach(x=>{const t=x.task,box=document.createElement("div");box.className="triageItem";const title=document.createElement("strong");title.textContent=t.title||"Untitled task";const meta=document.createElement("p");meta.className="muted";meta.textContent=(t.source_name||"Unknown source")+" · Created: "+(t.created_at?new Date(t.created_at).toLocaleString():"Unknown")+" · "+(t.last_date?"Deadline: "+t.last_date:"No deadline");const reason=document.createElement("p");reason.className="muted";reason.textContent="Signal: "+x.reason;box.append(title,meta,reason);const url=t.source_url||t.notification_url;try{const u=new URL(url);if(u.protocol==="https:"){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open official source";box.append(a);}}catch{}const b=document.createElement("button");b.className="secondary reportAction";b.textContent="Open Human Review";b.addEventListener("click",()=>openTab("review"));box.append(b);root.append(box);});if(list.length>12){const p=document.createElement("p");p.className="muted";p.textContent="Showing 12 of "+list.length+" items. Open Human Review for the full queue.";root.append(p);}};
+add(recruitment,jobs,"No recent recruitment-keyword signals found in the last 7 days.");
+add(other,others,"No other recent updates found.");
+}catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Alert intelligence unavailable: "+e.message;stats.append(p);}
+}
+
 async function loadSourceCandidates(){
 const root=$("sourceCandidates");root.replaceChildren();
 const term=$("sourceCandidateSearch").value.trim(),offset=sourceCandidatePage*sourceCandidatePageSize;
@@ -343,6 +371,7 @@ finally{$("loginBtn").disabled=false;}
 });
 $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
 $("refreshSources").addEventListener("click",loadSourceCandidates);
+$("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);
 $("sourcePrev").addEventListener("click",()=>{if(sourceCandidatePage>0){sourceCandidatePage--;loadSourceCandidates();}});
 $("sourceNext").addEventListener("click",()=>{sourceCandidatePage++;loadSourceCandidates();});
 $("sourceCandidateSearch").addEventListener("input",()=>{sourceCandidatePage=0;loadSourceCandidates();});
