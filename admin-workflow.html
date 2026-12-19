@@ -89,7 +89,8 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Duplicate & Superseded Notice Review</h3><button id="refreshDuplicateNotice" class="secondary reportAction">Scan Pending Notices</button></div><p class="muted">Read-only grouping of pending tasks using duplicate keys and matching source/title signals. Identical groups may be duplicate captures; changed links or deadlines may indicate a revised notice. These are review flags only. Nothing is deleted, merged, rejected, approved or published.</p><div id="duplicateNoticeStats" class="triageGrid"><p class="muted">Scanning...</p></div><div id="duplicateNoticeResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Notice Change Detector</h3><button id="refreshChangeDetector" class="secondary reportAction">Compare Notices</button></div><p class="muted">Read-only heuristic comparison of pending notices from the same source. Similar titles with changed deadlines or PDF links are possible revisions only, not confirmed corrigenda. Admin must compare both official notices. No task is linked, approved or changed.</p><div id="changeDetectorStats" class="triageGrid"><p class="muted">Loading notice comparisons...</p></div><div id="changeDetectorResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Alert Intelligence</h3><button id="refreshAlertIntel" class="secondary reportAction">Refresh Alerts</button></div><p class="muted">Read-only keyword intelligence for newly discovered notices. Signals are suggestions, not proof. Admin must open the official source and confirm every notice. No task is changed automatically.</p><div id="alertIntelStats" class="triageGrid"><p class="muted">Loading alert intelligence...</p></div><div class="reportLists"><div class="reportList"><h4>Potential Recruitment Notices</h4><div id="alertRecruitment" class="muted">Loading...</div></div><div class="reportList"><h4>Other Updates / Possible False Positives</h4><div id="alertOther" class="muted">Loading...</div></div></div></div>
-<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Source Discovery</h3><button id="refreshSources" class="secondary reportAction">Refresh Sources</button></div><p class="muted">NEXORA discovers additional portals from trusted directories. Review each source before it is added to the monitored registry. Approving a source enables discovery monitoring only; it never approves or publishes a job.</p><p id="sourceCandidateSummary" class="muted">Loading source candidates...</p><label for="sourceCandidateSearch">Search source name</label><input id="sourceCandidateSearch" type="search" placeholder="Search pending source names..." autocomplete="off"><div id="sourceCandidates"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="sourcePrev" class="secondary reportAction" type="button">Previous</button><span id="sourcePageInfo" class="muted" aria-live="polite">Page 1</span><button id="sourceNext" class="secondary reportAction" type="button">Next</button></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Discovered PDF Review Queue</h3><button id="refreshPdfQueue" class="secondary reportAction">Refresh PDF Queue</button></div><p class="muted">PDFs found by discovery but not yet eligible for OCR or promotion. Review the original official notice and PDF. Quarantined, failed, and missing-deadline items remain read-only here; this panel never verifies, promotes, approves, or publishes a task.</p><div id="pdfQueueStats" class="triageGrid"><p class="muted">Loading PDF queue...</p></div><div id="pdfQueueItems"><p class="muted">Loading...</p></div></div>
+ <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Source Discovery</h3><button id="refreshSources" class="secondary reportAction">Refresh Sources</button></div><p class="muted">NEXORA discovers additional portals from trusted directories. Review each source before it is added to the monitored registry. Approving a source enables discovery monitoring only; it never approves or publishes a job.</p><p id="sourceCandidateSummary" class="muted">Loading source candidates...</p><label for="sourceCandidateSearch">Search source name</label><input id="sourceCandidateSearch" type="search" placeholder="Search pending source names..." autocomplete="off"><div id="sourceCandidates"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="sourcePrev" class="secondary reportAction" type="button">Previous</button><span id="sourcePageInfo" class="muted" aria-live="polite">Page 1</span><button id="sourceNext" class="secondary reportAction" type="button">Next</button></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Daily AI Quality Report</h3><button id="runAuditNow" class="secondary reportAction">Run Audit Now</button></div><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportList" style="margin-top:12px"><h4>Job Deadline Alerts</h4><div id="deadlineDetails" class="muted">No deadline report loaded.</div></div><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
 </div>
 
@@ -183,7 +184,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();await loadEligibilityCriteriaIntelligence();
+checklist();await refreshOverview();await loadDiscoveredPdfQueue();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();await loadEligibilityCriteriaIntelligence();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -497,6 +498,28 @@ add(other,others,"No other recent updates found.");
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Alert intelligence unavailable: "+e.message;stats.append(p);}
 }
 
+async function loadDiscoveredPdfQueue(){
+ const stats=$("pdfQueueStats"),root=$("pdfQueueItems");stats.replaceChildren();root.replaceChildren();
+ try{
+  const {data,error}=await db.from("ai_pdf_discovery_queue").select("id,title,source_name,official_website,category,status,detected_deadline,pdf_url,announcement_url,attempts,last_error,result,created_at").in("status",["needs_ocr","quarantined","failed","missing_deadline"]).order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=data||[],counts=["needs_ocr","quarantined","failed","missing_deadline"].map(s=>[s,rows.filter(x=>x.status===s).length]);
+  counts.forEach(([label,value])=>{const box=document.createElement("div");box.className="triageStat";const b=document.createElement("b");b.textContent=value;const span=document.createElement("span");span.textContent=label.replaceAll("_"," ");box.append(b,span);stats.append(box);});
+  if(!rows.length){const p=document.createElement("p");p.className="muted";p.textContent="No unprocessed or quarantined PDF candidates are currently in this review sample.";root.append(p);return;}
+  rows.forEach(item=>{
+   const box=document.createElement("div");box.className="triageItem";
+   const title=document.createElement("strong");title.textContent=item.title||"Untitled PDF candidate";
+   const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.source_name||"Unknown source")+" · "+(item.category||"Unclassified")+" · Status: "+item.status.replaceAll("_"," ")+(item.detected_deadline?" · Detected deadline: "+item.detected_deadline:" · No detected deadline");
+   const reason=document.createElement("p");reason.className="muted";reason.textContent=item.last_error||item.result?.reason||"Admin must inspect the official notice and PDF.";
+   box.append(title,meta,reason);
+   const addLink=(url,label)=>{try{const u=new URL(url);if(u.protocol!=="https:")return;const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;a.style.display="inline-block";a.style.margin="4px 12px 4px 0";box.append(a);}catch{}};
+   addLink(item.announcement_url||item.official_website,"Open official announcement");
+   addLink(item.pdf_url,"Open discovered PDF");
+   root.append(box);
+  });
+  const note=document.createElement("p");note.className="muted";note.textContent="Showing up to 100 newest records. A scanned or quarantined PDF is not automatically trusted. To enable OCR, first create or locate its pending AI task and verify the exact PDF in Human Review.";root.append(note);
+ }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="PDF discovery queue unavailable: "+e.message;root.append(p);}
+}
 async function loadSourceCandidates(){
 const root=$("sourceCandidates");root.replaceChildren();
 const term=$("sourceCandidateSearch").value.trim(),offset=sourceCandidatePage*sourceCandidatePageSize;
@@ -591,6 +614,7 @@ finally{$("loginBtn").disabled=false;}
 });
 $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
 $("refreshSources").addEventListener("click",loadSourceCandidates);
+$("refreshPdfQueue").addEventListener("click",loadDiscoveredPdfQueue);
 $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);
 $("refreshFreshness").addEventListener("click",loadNoticeFreshness);
 $("refreshChangeDetector").addEventListener("click",loadRecruitmentChangeDetector);
