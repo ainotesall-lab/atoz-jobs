@@ -83,6 +83,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Notice Freshness & Deadline Intelligence</h3><button id="refreshFreshness" class="secondary reportAction">Refresh Freshness</button></div><p class="muted">Read-only date-based prioritisation for pending tasks. Deadlines and discovery age are indicators only; Admin must verify the official notice and any extension/corrigendum. No task or job status is changed.</p><div id="freshnessStats" class="triageGrid"><p class="muted">Loading freshness analysis...</p></div><div class="reportLists"><div class="reportList"><h4>Expired / Deadline Passed</h4><div id="freshExpired" class="muted">Loading...</div></div><div class="reportList"><h4>Deadline Approaching (7 Days)</h4><div id="freshSoon" class="muted">Loading...</div></div><div class="reportList"><h4>Older Pending Tasks (30+ Days)</h4><div id="freshStale" class="muted">Loading...</div></div><div class="reportList"><h4>Missing / Unclear Deadlines</h4><div id="freshMissing" class="muted">Loading...</div></div></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>AI Eligibility Criteria Intelligence</h3><button id="refreshEligibilityIntel" class="secondary reportAction">Review Extracted Criteria</button></div><p class="muted">Read-only summary of criteria already extracted by the AI pipeline. Missing fields are not assumed to be absent from the official notice. Admin must verify every value against the official PDF.</p><div id="eligibilityIntelStats" class="triageGrid"><p class="muted">Analysing extracted criteria...</p></div><div id="eligibilityIntelResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>AI Job Classification & Department Intelligence</h3><button id="refreshClassification" class="secondary reportAction">Classify Pending Notices</button></div><p class="muted">Read-only keyword-based suggestions for department, sector and job type. Suggestions are not official classifications. Unclear items are sent to manual review; no task fields or categories are changed automatically.</p><div id="classificationStats" class="triageGrid"><p class="muted">Analysing pending notices...</p></div><div id="classificationResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>AI Job Data Completeness Checker</h3><button id="refreshCompleteness" class="secondary reportAction">Check Pending Jobs</button></div><p class="muted">Read-only check of key recruitment fields in pending AI tasks. Missing fields are review prompts, not proof that the official notice omits them. Verify the original notification before drafting. No task or job data is changed.</p><div id="completenessStats" class="triageGrid"><p class="muted">Checking...</p></div><div id="completenessResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Duplicate & Superseded Notice Review</h3><button id="refreshDuplicateNotice" class="secondary reportAction">Scan Pending Notices</button></div><p class="muted">Read-only grouping of pending tasks using duplicate keys and matching source/title signals. Identical groups may be duplicate captures; changed links or deadlines may indicate a revised notice. These are review flags only. Nothing is deleted, merged, rejected, approved or published.</p><div id="duplicateNoticeStats" class="triageGrid"><p class="muted">Scanning...</p></div><div id="duplicateNoticeResults" class="reportLists"><p class="muted">Loading...</p></div></div>
@@ -182,7 +183,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();
+checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();await loadEligibilityCriteriaIntelligence();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -280,6 +281,51 @@ render(roots[4],missing,"All pending tasks have a parseable deadline.",x=>"No va
 \n
 
 
+
+
+async function loadEligibilityCriteriaIntelligence(){
+ const stats=$("eligibilityIntelStats"),root=$("eligibilityIntelResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
+ try{
+  const {data,error}=await db.from("ai_job_tasks").select("id,title,source_name,source_url,notification_url,extracted_data,created_at").eq("status","needs_approval").order("created_at",{ascending:false}).limit(1000);if(error)throw error;
+  const aliases={
+   "Education / Qualification":["educational qualification","education qualification","qualification","minimum education","essential qualification","degree","educational eligibility"],
+   "Age Limit":["age limit","maximum age","minimum age","upper age","lower age","age criteria"],
+   "Age Relaxation":["age relaxation","relaxation","reserved category age"],
+   "Experience":["experience","work experience","post qualification experience"],
+   "Application Fee":["application fee","exam fee","registration fee","fee details"],
+   "Selection Process":["selection process","selection procedure","scheme of examination","written examination","interview","skill test"]
+  };
+  const norm=s=>String(s||"").toLowerCase().replace(/[_-]+/g," ").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+  const collect=(v,out,path="",depth=0)=>{
+   if(depth>8||v==null)return;
+   if(Array.isArray(v)){v.slice(0,100).forEach((x,i)=>collect(x,out,path+"["+i+"]",depth+1));return;}
+   if(typeof v==="object"){Object.entries(v).forEach(([k,x])=>{const p=path?path+"."+k:k;if(x!==null&&typeof x!=="object")out.push({key:norm(k),value:String(x).trim(),path:p});collect(x,out,p,depth+1);});}
+  };
+  const rows=(data||[]).map(task=>{
+   const pairs=[];collect(task.extracted_data||{},pairs);
+   const fields={};
+   Object.entries(aliases).forEach(([label,keys])=>{
+    const found=pairs.find(p=>keys.some(k=>p.key===norm(k)||p.key.includes(norm(k)))&&p.value&&p.value.toLowerCase()!=="null"&&p.value.toLowerCase()!=="n/a");
+    fields[label]=found?found.value:null;
+   });
+   const has=Object.values(fields).filter(Boolean).length;
+   return {task,fields,has};
+  });
+  const withData=rows.filter(x=>x.has>0),none=rows.length-withData.length;
+  [["Pending notices analysed",rows.length],["Notices with extracted criteria",withData.length],["No criteria fields detected",none]].forEach(([label,value])=>{const box=document.createElement("div");box.className="triageStat";const b=document.createElement("b");b.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(b,span);stats.append(box);});
+  const list=document.createElement("div");list.className="reportList";const h=document.createElement("h4");h.textContent="Extracted Eligibility Details";list.append(h);
+  if(!withData.length){const p=document.createElement("p");p.className="muted";p.textContent="No eligibility fields were found in the current pending-task sample. Run the authorised PDF verification and extraction workflow where applicable.";list.append(p);}
+  withData.slice(0,40).forEach(x=>{
+   const item=document.createElement("div");item.className="triageItem";const title=document.createElement("strong");title.textContent=x.task.title||"Untitled notice";item.append(title);
+   const source=document.createElement("p");source.className="muted";source.textContent=(x.task.source_name||"Unknown source")+" · "+x.has+" of "+Object.keys(aliases).length+" criteria fields detected";item.append(source);
+   const dl=document.createElement("dl");dl.style.display="grid";dl.style.gridTemplateColumns="minmax(130px,0.35fr) minmax(0,1fr)";dl.style.gap="5px 12px";
+   Object.entries(x.fields).forEach(([label,value])=>{const dt=document.createElement("dt");dt.textContent=label;const dd=document.createElement("dd");dd.style.margin="0";dd.textContent=value||"Not extracted — verify PDF";dl.append(dt,dd);});item.append(dl);
+   const url=x.task.notification_url||x.task.source_url;try{const u=new URL(url);if(u.protocol==="https:"){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open official notice / PDF";item.append(a);}}catch{}
+   const btn=document.createElement("button");btn.className="secondary reportAction";btn.textContent="Open Human Review";btn.addEventListener("click",()=>openTab("review"));item.append(btn);list.append(item);
+  });
+  if(withData.length>40){const p=document.createElement("p");p.className="muted";p.textContent="Showing latest 40 notices with extracted criteria.";list.append(p);}root.append(list);
+ }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Eligibility review unavailable: "+e.message;root.append(p);}
+}
 
 async function loadJobClassificationIntelligence(){
  const stats=$("classificationStats"),root=$("classificationResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
@@ -550,6 +596,7 @@ $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence
 $("refreshChangeDetector").addEventListener("click",loadRecruitmentChangeDetector);
 $("refreshDuplicateNotice").addEventListener("click",loadDuplicateNoticeReview);
 $("refreshCompleteness").addEventListener("click",loadJobDataCompleteness);
+$("refreshEligibilityIntel").addEventListener("click",loadEligibilityCriteriaIntelligence);
 $("refreshClassification").addEventListener("click",loadJobClassificationIntelligence);
 $("sourcePrev").addEventListener("click",()=>{if(sourceCandidatePage>0){sourceCandidatePage--;loadSourceCandidates();}});
 $("sourceNext").addEventListener("click",()=>{sourceCandidatePage++;loadSourceCandidates();});
