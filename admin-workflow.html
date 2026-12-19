@@ -278,7 +278,6 @@ render(roots[3],stale,"No pending task is at least 30 days old.",x=>"Task has be
 render(roots[4],missing,"All pending tasks have a parseable deadline.",x=>"No valid last_date is recorded. Check the original notification; do not infer a deadline.");
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Freshness analysis unavailable: "+e.message;roots[0].append(p);}
 }
-\n
 
 
 
