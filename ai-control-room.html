@@ -246,6 +246,17 @@ async function loadDashboard(){
   if(lr.error)throw lr.error;
   if(qr.error)throw qr.error;
   const tasks=tr.data||[],sources=sr.data||[],logs=lr.data||[],pdfRows=qr.data||[];
+  window.__nexoraFactChecks={};window.__nexoraEligibility={};
+  const pendingIds=tasks.filter(t=>t.status==="needs_approval").map(t=>t.id);
+  if(pendingIds.length){
+   const [fr,er]=await Promise.all([
+    db.from("ai_fact_check_runs").select("task_id,checker_version,outcome,score,checks,evidence,issues,created_at").in("task_id",pendingIds).order("created_at",{ascending:false}),
+    db.from("ai_eligibility_runs").select("task_id,engine_version,outcome,criteria,evidence,issues,created_at").in("task_id",pendingIds).order("created_at",{ascending:false})
+   ]);
+   if(fr.error)throw fr.error;if(er.error)throw er.error;
+   for(const x of fr.data||[])if(!window.__nexoraFactChecks[x.task_id])window.__nexoraFactChecks[x.task_id]=x;
+   for(const x of er.data||[])if(!window.__nexoraEligibility[x.task_id])window.__nexoraEligibility[x.task_id]=x;
+  }
   $("totalTasks").textContent=tasks.length;
   $("pendingTasks").textContent=tasks.filter(x=>x.status==="pending").length;
   $("approvalTasks").textContent=tasks.filter(x=>x.status==="needs_approval").length;
@@ -277,13 +288,17 @@ function renderApprovals(tasks){
       ? `<div class="warn"><b>Notice Status Check: Possible change detected</b><p>Compare the original notification with the latest official page before approval.</p>${noticeSignals.map(s=>`<p>${esc(String(s.type||"possible change").replaceAll("_"," "))} — ${esc((s.matched_title_terms||[]).join(", "))}</p>`).join("")}${noticeCheck.source_page&&safeUrl(noticeCheck.source_page)?`<p><a href="${esc(safeUrl(noticeCheck.source_page))}" target="_blank" rel="noopener">Recheck Official Announcement</a></p>`:""}<p class="muted">Last checked: ${esc(date(noticeCheck.checked_at))}</p></div>`
       : `<div class="status"><b>Notice Status Check: No change signal found</b><p class="muted">This does not prove that the notice is current. Verify the latest official notice before approval.</p><p class="muted">Last checked: ${esc(date(noticeCheck.checked_at))}</p></div>`)
    : `<div class="warn"><b>Notice Status Check: Not yet checked</b><p>Check the latest official announcement for corrigenda, extensions, withdrawals or revised notices before approving.</p></div>`;
+  const fact=window.__nexoraFactChecks?.[t.id],elig=window.__nexoraEligibility?.[t.id];
+  const factDetails=fact?`<details><summary>Evidence and checks</summary><pre>${esc(JSON.stringify({checks:fact.checks,evidence:fact.evidence,issues:fact.issues},null,2))}</pre></details>`:"";
+  const eligibilityDetails=elig?`<details><summary>Criteria and evidence</summary><pre>${esc(JSON.stringify({criteria:elig.criteria,evidence:elig.evidence,issues:elig.issues},null,2))}</pre></details>`:"";
+  const aiReviewHtml=`<div class="reviewline"><div><b>Fact Check</b><p>${esc(fact?.outcome||"Not run")}${fact?" · "+esc(fact.score)+"/100":""}</p><p class="muted">${fact?"Version "+esc(fact.checker_version||"-")+" · "+esc(date(fact.created_at)):"No fact-check run recorded."}</p>${factDetails}</div><div><b>Eligibility Extraction</b><p>${esc(elig?.outcome||"Not run")}</p><p class="muted">${elig?"Version "+esc(elig.engine_version||"-")+" · "+esc(date(elig.created_at)):"No eligibility run recorded."}</p>${eligibilityDetails}</div></div>`;
   return `<div class="taskcard">
    <b>${esc(t.title||"Untitled")}</b>
    <p class="muted">Source: ${esc(t.source_name||"Unknown")}<br>
    Category: ${esc(t.category||"-")}<br>Department: ${esc(t.department||"-")}</p>
    <div class="tasklinks"><div><b>Official Announcement</b>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</div><div><b>Official PDF</b>${selected?`<a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a>`:"<span class=\"muted\">Not Admin verified — inspect the candidate below</span>"}</div></div>
    <div class="reviewline"><div><b>PDF Verification</b><p class="status">${verified?"Admin verified":"PDF not verified"}</p><p class="muted">Exact URL match: ${a.url&&a.url===t.notification_url?"Yes":"No / Missing"}</p></div><div><b>OCR Status</b><p class="status">${esc(t.extracted_data?.pdf_reader?.status||"Not started")}</p><p class="muted">OCR is available only after exact Admin PDF verification.</p></div></div>
-   ${noticeStatusHtml}
+   ${aiReviewHtml}\n   <p class="muted">AI results are supporting evidence only. Admin must compare details with the original official notice.</p>\n   ${noticeStatusHtml}
     ${!verified&&safeUrl(t.extracted_data?.pdf_discovery_candidate?.pdf_url)?`<p class="warn">Discovered candidate only — NOT verified. <a href="${esc(safeUrl(t.extracted_data.pdf_discovery_candidate.pdf_url))}" target="_blank" rel="noopener">Inspect suggested PDF</a></p>`:""}
     ${!verified&&(t.extracted_data?.pdf_recovery?.candidates||[]).length?`<div class="warn"><p>Missing PDF Recovery AI suggestions — inspect the official PDF before saving.</p>${t.extracted_data.pdf_recovery.candidates.slice(0,3).map((x,i)=>{const u=safeUrl(x.url);return u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Suggested PDF ${i+1}: ${esc(x.label||"Open PDF")} (${Math.round((x.title_match_score||0)*100)}% title match)</a></p>`:"";}).join("")}</div>`:""}
    ${verified && t.extracted_data?.pdf_reader?.status!=="completed_ocr" ? `<button class="green" data-action="scan-ocr" data-id="${esc(t.id)}">Run Scanned PDF OCR</button>` : ""}
