@@ -31,6 +31,12 @@ table{width:100%;min-width:600px;border-collapse:collapse;font-size:13px}
 td,th{text-align:left;padding:10px;border-bottom:1px solid #293653;vertical-align:top}
 a{color:#8db5ff}
 .taskcard{background:#0d1730;border:1px solid #293653;border-radius:10px;padding:14px;margin:12px 0}
+.tasklinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tasklinks>div{background:#111d36;border:1px solid #293653;border-radius:9px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.tasklinks b{display:block;color:#a9c5ff;margin-bottom:7px}
+.taskcard .reviewline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.taskcard .reviewline>div{background:#111d36;border:1px solid #293653;border-radius:9px;padding:12px;min-width:0}
+@media(max-width:620px){.tasklinks,.taskcard .reviewline{grid-template-columns:1fr}.taskcard{padding:12px}}
 .status{color:#f5ce77;font-size:12px}
 hr{border:0;border-top:1px solid #293653;margin:18px 0}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
@@ -275,10 +281,9 @@ function renderApprovals(tasks){
    <b>${esc(t.title||"Untitled")}</b>
    <p class="muted">Source: ${esc(t.source_name||"Unknown")}<br>
    Category: ${esc(t.category||"-")}<br>Department: ${esc(t.department||"-")}</p>
-   <p>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</p>
-   <p class="status">PDF Status: ${verified?"Admin verified":"PDF not verified"}</p>
+   <div class="tasklinks"><div><b>Official Announcement</b>${official?`<a href="${esc(official)}" target="_blank" rel="noopener">Open Official Announcement</a>`:"Official announcement link unavailable"}</div><div><b>Official PDF</b>${selected?`<a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a>`:"<span class=\"muted\">Not Admin verified — inspect the candidate below</span>"}</div></div>
+   <div class="reviewline"><div><b>PDF Verification</b><p class="status">${verified?"Admin verified":"PDF not verified"}</p><p class="muted">Exact URL match: ${a.url&&a.url===t.notification_url?"Yes":"No / Missing"}</p></div><div><b>OCR Status</b><p class="status">${esc(t.extracted_data?.pdf_reader?.status||"Not started")}</p><p class="muted">OCR is available only after exact Admin PDF verification.</p></div></div>
    ${noticeStatusHtml}
-   ${selected?`<p><a href="${esc(selected)}" target="_blank" rel="noopener">Open Selected PDF</a></p>`:""}
     ${!verified&&safeUrl(t.extracted_data?.pdf_discovery_candidate?.pdf_url)?`<p class="warn">Discovered candidate only — NOT verified. <a href="${esc(safeUrl(t.extracted_data.pdf_discovery_candidate.pdf_url))}" target="_blank" rel="noopener">Inspect suggested PDF</a></p>`:""}
     ${!verified&&(t.extracted_data?.pdf_recovery?.candidates||[]).length?`<div class="warn"><p>Missing PDF Recovery AI suggestions — inspect the official PDF before saving.</p>${t.extracted_data.pdf_recovery.candidates.slice(0,3).map((x,i)=>{const u=safeUrl(x.url);return u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Suggested PDF ${i+1}: ${esc(x.label||"Open PDF")} (${Math.round((x.title_match_score||0)*100)}% title match)</a></p>`:"";}).join("")}</div>`:""}
    ${verified && t.extracted_data?.pdf_reader?.status!=="completed_ocr" ? `<button class="green" data-action="scan-ocr" data-id="${esc(t.id)}">Run Scanned PDF OCR</button>` : ""}
