@@ -55,7 +55,9 @@ def get_tasks():
     query = (
         "/rest/v1/ai_job_tasks?select=id,title,category,status,source_url,"
         "notification_url,extracted_data&status=in.(needs_approval,approved)"
-        "&notification_url=not.is.null&order=created_at.asc&limit=100"
+        "&notification_url=not.is.null"
+        "&extracted_data->pdf_reader->>status=eq.needs_ocr"
+        "&order=created_at.asc&limit=100"
     )
     return api("GET", query) or []
 
