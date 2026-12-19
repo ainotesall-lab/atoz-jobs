@@ -22,7 +22,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 .stat b{display:block;font-size:25px;color:var(--blue);margin-bottom:4px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:5px 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
 .tab{white-space:nowrap;background:#e5ebf4;color:#25456f}.tab.active{background:var(--blue);color:white}
-.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}.toolTabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 12px;position:sticky;top:0;background:var(--bg);z-index:6;border-bottom:1px solid var(--line);margin:8px 0 12px}.toolTab{white-space:nowrap;flex:0 0 auto;background:#e5ebf4;color:#25456f}.toolTab.active{background:var(--blue);color:#fff}.toolPane{display:none}.toolPane.active{display:block}.toolPane>.report{margin:12px 0}.toolTabHint{margin:0 0 8px}\n
 .panelHead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .panelHead h2{font-size:17px;margin:0}.panel iframe{width:100%;height:78vh;min-height:650px;border:0;background:white;display:block}
 .task{padding:11px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}
@@ -79,6 +79,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 </div>
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
+<p class="muted toolTabHint">Choose a workspace tab below. Only the selected group is displayed, so you do not need to scroll through every AI tool.</p><nav id="toolTabs" class="toolTabs" aria-label="Daily workflow tools"><button type="button" class="toolTab active" data-tool-tab="recruitment">Recruitment & PDFs</button><button type="button" class="toolTab" data-tool-tab="quality">AI Data Quality</button><button type="button" class="toolTab" data-tool-tab="sources">Sources & Network</button><button type="button" class="toolTab" data-tool-tab="operations">Daily Operations</button><button type="button" class="toolTab" data-tool-tab="other">Other Tools</button></nav><div id="toolPanes"><section class="toolPane active" data-tool-pane="recruitment"></section><section class="toolPane" data-tool-pane="quality"></section><section class="toolPane" data-tool-pane="sources"></section><section class="toolPane" data-tool-pane="operations"></section><section class="toolPane" data-tool-pane="other"></section></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Admin Action Priority Queue</h3><button id="refreshPriority" class="secondary reportAction">Refresh Priority Queue</button></div><p class="muted">Surfaces tasks that need a concrete Admin action first. Priority is based on exact PDF URL matching, verification state, OCR text, and deadline. This is a read-only queue: it never verifies, approves, rejects, creates drafts, or publishes.</p><div id="priorityStats" class="triageGrid"><p class="muted">Loading priority queue...</p></div><div class="reportLists"><div class="reportList"><h4>Current Notices — Verify PDF First</h4><div id="priorityVerify" class="muted">Loading...</div></div><div class="reportList"><h4>OCR Text — Needs Admin Validation</h4><div id="priorityOcr" class="muted">Loading...</div></div></div><div class="reportList" style="margin-top:12px"><h4>Tasks Missing PDF Links</h4><div id="priorityMissing" class="muted">Loading...</div></div></div>
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Missing PDF Recovery AI</h3><button id="runMissingPdfRecovery" class="secondary reportAction" type="button">Scan Official Pages</button></div><p class="muted">Scans up to 8 newest pending tasks without a PDF link. It only checks active, monitored official sources and suggests same-domain PDF links with matching notice signals. Suggestions are saved for review only: notification URLs are not attached, PDFs are not verified, and no task is approved or published.</p><p id="missingPdfRecoveryStatus" class="muted" aria-live="polite">Run a scan to inspect possible official PDF links.</p><div id="missingPdfRecoveryResults"></div></div>
@@ -836,6 +837,29 @@ if(d.truncated&&(d.truncated.duplicates||d.truncated.validation)){const p=docume
 }catch(e){$("qualityReport").textContent="Daily report unavailable: "+e.message;}
 }
 const pages={jobs:"Admin.html",review:"ai-review.html",control:"ai-control-room.html"};
+function initToolTabs(){
+ const host=document.querySelector("#workspace > .card");
+ if(!host)return;
+ const panes=Object.fromEntries(Array.from(document.querySelectorAll("[data-tool-pane]")).map(x=>[x.dataset.toolPane,x]));
+ const classify=title=>{
+  if(/Recruitment Alert Intelligence|Discovered PDF Review Queue|Missing PDF Recovery|Official Notice Status Checker|Duplicate & Superseded|Recruitment Notice Change Detector/i.test(title))return "recruitment";
+  if(/Completeness Checker|Eligibility Criteria|Classification & Department|Fact Checker|Data Quality/i.test(title))return "quality";
+  if(/Source Coverage|Source Health Probe|Source Discovery/i.test(title))return "sources";
+  if(/Admin Action Priority|Pending Task Triage|Freshness & Deadline|Application Window|Application Link Health|Daily Quality|Quality Audit/i.test(title))return "operations";
+  return "other";
+ };
+ host.querySelectorAll(":scope > .report").forEach(card=>{
+  const heading=card.querySelector("h3");
+  const group=classify(heading?.textContent||"");
+  panes[group].append(card);
+ });
+ const activate=name=>{
+  document.querySelectorAll("[data-tool-tab]").forEach(b=>b.classList.toggle("active",b.dataset.toolTab===name));
+  document.querySelectorAll("[data-tool-pane]").forEach(p=>p.classList.toggle("active",p.dataset.toolPane===name));
+ };
+ document.querySelectorAll("[data-tool-tab]").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.toolTab)));
+ activate("recruitment");
+}
 function openTab(tab){
 document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
 ["overview","jobs","review","control"].forEach(name=>{
@@ -847,6 +871,7 @@ if(!frame.src||frame.src==="about:blank")frame.src=pages[tab];
 }
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>openTab(b.dataset.tab)));
+initToolTabs();
 $("loginForm").addEventListener("submit",async e=>{
 e.preventDefault();$("loginBtn").disabled=true;say("loginMsg","Signing in...");
 try{
