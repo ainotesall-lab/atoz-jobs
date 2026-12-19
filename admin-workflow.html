@@ -247,10 +247,12 @@ async function loadAdminPriorityQueue(){
    list.slice(0,8).forEach(t=>{const item=document.createElement("div");item.className="triageItem";
     const title=document.createElement("strong");title.textContent=t.title||"Untitled task";
     const meta=document.createElement("p");meta.className="muted";meta.textContent=(t.source_name||"Unknown source")+" · "+(t.category||"Unclassified")+" · "+(t.last_date?"Deadline: "+t.last_date:"Deadline missing");
-    const reason=document.createElement("p");reason.className="muted";reason.textContent=exactPdf(t)?"PDF URL matches the task URL, but Admin verification is still required.":("OCR text is present ("+String(t.extracted_data?.pdf_reader?.extracted_text||"").trim().length+" characters). Confirm it against the official notice and PDF.");
+    const reason=document.createElement("p");reason.className="muted";reason.textContent=exactPdf(t)?"PDF URL matches the task URL, but Admin verification is still required.":(hasText(t)?"OCR text is present ("+String(t.extracted_data?.pdf_reader?.extracted_text||"").trim().length+" characters). Confirm it against the official notice and PDF.":"No PDF URL is attached. Inspect the official announcement before selecting a file.");
     item.append(title,meta,reason);
     const link=(url,label)=>{if(!url||!/^https:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;item.append(a,document.createTextNode(" · "));};
     link(t.source_url,"Official source");link(t.notification_url,"PDF / notification");
+    const recovery=t.extracted_data?.pdf_recovery;
+    if(recovery?.candidates?.length){const note=document.createElement("p");note.className="muted";note.textContent="Saved PDF recovery suggestions · "+(recovery.scanned_at||"scan date unavailable");item.append(note);recovery.candidates.slice(0,3).forEach((candidate,index)=>link(candidate.url,"Suggested PDF "+(index+1)+" ("+Math.round((candidate.title_match_score||0)*100)+"% title match)"));}
     const btn=document.createElement("button");btn.className="secondary reportAction";btn.textContent="Open Human Review";btn.addEventListener("click",()=>openTab("review"));item.append(btn);root.append(item);
    });
    if(list.length>8){const p=document.createElement("p");p.className="muted";p.textContent="Showing 8 of "+list.length+" tasks. Open Human Review for the full list.";root.append(p);}
