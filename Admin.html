@@ -228,8 +228,13 @@ textarea{min-height:100px}
 
 <section class="card">
 <h2>📋 Manage Updates</h2>
-<input id="adminSearch" placeholder="Search updates...">
-<button class="btn light" id="refresh">Refresh</button>
+<input id="adminSearch" placeholder="Search title, department, qualification...">
+<div class="filterbar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0">
+<select id="statusFilter" aria-label="Filter by status"><option value="all">All Updates</option><option value="draft">Drafts</option><option value="published">Published</option></select>
+<select id="dateFilter" aria-label="Filter by application deadline"><option value="all">All Deadlines</option><option value="expired">Expired</option><option value="today">Closing Today</option><option value="soon7">Closing Within 7 Days</option><option value="soon15">Closing Within 15 Days</option></select>
+<select id="qualityFilter" aria-label="Filter by details"><option value="all">All Details</option><option value="missing">Missing Details</option><option value="complete">Details Present</option></select>
+</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0"><button class="btn light" id="refresh">Refresh</button><button class="btn gold" id="bulkDraft" type="button">Move Selected Published to Draft</button><span id="selectionInfo" class="muted">0 selected</span></div>
 <div id="list">Loading...</div>
 <button class="btn red" id="logout">Logout</button>
 </section>
@@ -295,11 +300,24 @@ function render(){
 const root=$("list");
 root.replaceChildren();
 const q=val("adminSearch").toLowerCase();
-const found=rows.filter(j=>
-[j.title,j.department,j.job_location,j.category,j.job_type,j.status]
-.join(" ").toLowerCase().includes(q)
-);
-
+const statusFilter=$("statusFilter").value;
+const dateFilter=$("dateFilter").value;
+const qualityFilter=$("qualityFilter").value;
+const today=new Date();today.setHours(0,0,0,0);
+const daysUntil=j=>{
+if(!j.last_date)return null;
+const d=new Date(String(j.last_date).slice(0,10)+"T00:00:00");
+return Number.isNaN(d.getTime())?null:Math.round((d-today)/86400000);
+};
+const missing=j=>!j.department||!j.qualification||!j.last_date||!j.apply_url||(!j.notification_url&&!j.official_website);
+const found=rows.filter(j=>{
+const textMatch=[j.title,j.department,j.job_location,j.category,j.job_type,j.status,j.qualification].join(" ").toLowerCase().includes(q);
+const delta=daysUntil(j);
+const dateMatch=dateFilter==="all"||(dateFilter==="expired"&&delta!==null&&delta<0)||(dateFilter==="today"&&delta===0)||(dateFilter==="soon7"&&delta!==null&&delta>=0&&delta<=7)||(dateFilter==="soon15"&&delta!==null&&delta>=0&&delta<=15);
+const qualityMatch=qualityFilter==="all"||(qualityFilter==="missing"&&missing(j))||(qualityFilter==="complete"&&!missing(j));
+return textMatch&&(statusFilter==="all"||j.status===statusFilter)&&dateMatch&&qualityMatch;
+});
+$("selectionInfo").textContent=document.querySelectorAll("[data-job-select]:checked").length+" selected";
 if(!found.length){
 root.textContent="No updates found.";
 return;
@@ -317,6 +335,16 @@ p.className="muted";
 p.textContent=[j.category,j.job_type,j.job_location,j.status].filter(Boolean).join(" • ");
 
 d.append(s,p);
+const selectLabel=document.createElement("label");
+selectLabel.style.display="inline-flex";selectLabel.style.alignItems="center";selectLabel.style.gap="6px";selectLabel.style.marginRight="10px";
+const selectBox=document.createElement("input");selectBox.type="checkbox";selectBox.dataset.jobSelect=j.id;selectBox.checked=window.__nexoraSelectedJobs?.has(j.id)||false;
+selectLabel.append(selectBox,document.createTextNode("Select for bulk review"));d.append(selectLabel);
+const deadline=daysUntil(j);
+const flags=[];
+if(missing(j))flags.push("Missing details");
+if(deadline!==null&&deadline<0)flags.push("Deadline passed");
+else if(deadline!==null&&deadline<=7)flags.push(deadline===0?"Closes today":"Closes in "+deadline+" days");
+if(flags.length)d.append(el("p",flags.join(" • "),"muted"));
 
 const edit=document.createElement("button");
 edit.className="btn light";
@@ -645,6 +673,24 @@ $("uploadBtn").onclick=upload;
 $("clearBtn").onclick=clear;
 $("refresh").onclick=load;
 $("adminSearch").oninput=render;
+["statusFilter","dateFilter","qualityFilter"].forEach(id=>$(id).onchange=render);
+window.__nexoraSelectedJobs=new Set();
+$("list").addEventListener("change",e=>{
+const box=e.target.closest("[data-job-select]");if(!box)return;
+if(box.checked)window.__nexoraSelectedJobs.add(box.dataset.jobSelect);else window.__nexoraSelectedJobs.delete(box.dataset.jobSelect);
+$("selectionInfo").textContent=window.__nexoraSelectedJobs.size+" selected";
+});
+$("bulkDraft").onclick=async()=>{
+const chosen=rows.filter(j=>window.__nexoraSelectedJobs.has(j.id)&&j.status==="published");
+if(!chosen.length){alert("Select one or more Published updates first.");return;}
+if(!confirm("Move "+chosen.length+" selected Published update(s) back to Draft? This will remove them from the public listing."))return;
+const ids=chosen.map(j=>j.id);
+const {data,error}=await db.from("jobs").update({status:"draft"}).in("id",ids).eq("status","published").select("id");
+if(error){alert("Bulk update failed: "+error.message);return;}
+window.__nexoraSelectedJobs.clear();
+alert("Moved "+(data||[]).length+" update(s) to Draft. No items were published.");
+await load();
+};
 
 $("logout").onclick=$("logoutTop").onclick=async e=>{
 e.preventDefault();
