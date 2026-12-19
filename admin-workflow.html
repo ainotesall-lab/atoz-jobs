@@ -83,6 +83,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Notice Freshness & Deadline Intelligence</h3><button id="refreshFreshness" class="secondary reportAction">Refresh Freshness</button></div><p class="muted">Read-only date-based prioritisation for pending tasks. Deadlines and discovery age are indicators only; Admin must verify the official notice and any extension/corrigendum. No task or job status is changed.</p><div id="freshnessStats" class="triageGrid"><p class="muted">Loading freshness analysis...</p></div><div class="reportLists"><div class="reportList"><h4>Expired / Deadline Passed</h4><div id="freshExpired" class="muted">Loading...</div></div><div class="reportList"><h4>Deadline Approaching (7 Days)</h4><div id="freshSoon" class="muted">Loading...</div></div><div class="reportList"><h4>Older Pending Tasks (30+ Days)</h4><div id="freshStale" class="muted">Loading...</div></div><div class="reportList"><h4>Missing / Unclear Deadlines</h4><div id="freshMissing" class="muted">Loading...</div></div></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>AI Job Classification & Department Intelligence</h3><button id="refreshClassification" class="secondary reportAction">Classify Pending Notices</button></div><p class="muted">Read-only keyword-based suggestions for department, sector and job type. Suggestions are not official classifications. Unclear items are sent to manual review; no task fields or categories are changed automatically.</p><div id="classificationStats" class="triageGrid"><p class="muted">Analysing pending notices...</p></div><div id="classificationResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>AI Job Data Completeness Checker</h3><button id="refreshCompleteness" class="secondary reportAction">Check Pending Jobs</button></div><p class="muted">Read-only check of key recruitment fields in pending AI tasks. Missing fields are review prompts, not proof that the official notice omits them. Verify the original notification before drafting. No task or job data is changed.</p><div id="completenessStats" class="triageGrid"><p class="muted">Checking...</p></div><div id="completenessResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Duplicate & Superseded Notice Review</h3><button id="refreshDuplicateNotice" class="secondary reportAction">Scan Pending Notices</button></div><p class="muted">Read-only grouping of pending tasks using duplicate keys and matching source/title signals. Identical groups may be duplicate captures; changed links or deadlines may indicate a revised notice. These are review flags only. Nothing is deleted, merged, rejected, approved or published.</p><div id="duplicateNoticeStats" class="triageGrid"><p class="muted">Scanning...</p></div><div id="duplicateNoticeResults" class="reportLists"><p class="muted">Loading...</p></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Recruitment Notice Change Detector</h3><button id="refreshChangeDetector" class="secondary reportAction">Compare Notices</button></div><p class="muted">Read-only heuristic comparison of pending notices from the same source. Similar titles with changed deadlines or PDF links are possible revisions only, not confirmed corrigenda. Admin must compare both official notices. No task is linked, approved or changed.</p><div id="changeDetectorStats" class="triageGrid"><p class="muted">Loading notice comparisons...</p></div><div id="changeDetectorResults" class="reportLists"><p class="muted">Loading...</p></div></div>
@@ -181,7 +182,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();
+checklist();await refreshOverview();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -278,6 +279,56 @@ render(roots[4],missing,"All pending tasks have a parseable deadline.",x=>"No va
 }
 \n
 
+
+
+async function loadJobClassificationIntelligence(){
+ const stats=$("classificationStats"),root=$("classificationResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
+ try{
+  const {data,error}=await db.from("ai_job_tasks").select("id,title,category,task_type,source_name,source_url,notification_url,extracted_data,created_at").eq("status","needs_approval").order("created_at",{ascending:false}).limit(1000);if(error)throw error;
+  const rows=data||[];
+  const rules=[
+   {label:"Railways",sector:"Transport & Infrastructure",terms:["railway","rrb","rpf","locomotive","rail coach","metro rail","irctc"]},
+   {label:"Staff Selection / Central Recruitment",sector:"Central Government",terms:["ssc","staff selection commission","stenographer","cgl","chsl","mts","gd constable"]},
+   {label:"Banking & Financial Institutions",sector:"Banking & Finance",terms:["ibps","bank","rbi","nabard","sebi","lic","insurance","probationary officer","clerk"]},
+   {label:"Defence & Armed Forces",sector:"Defence & Security",terms:["army","navy","air force","agniveer","defence","defense","cantonment","ordnance"]},
+   {label:"Police & Public Safety",sector:"State Government / Law Enforcement",terms:["police","constable","sub inspector","fire service","prison","jail warder"]},
+   {label:"Health & Medical",sector:"Health & Medical",terms:["health","medical","nursing","nurse","doctor"," ವೈದ್ಯ","icmr","aiims","hospital","pharmacist","lab technician"]},
+   {label:"Education & Universities",sector:"Education & Research",terms:["university","college","school","teacher","professor","lecturer","ugc","nta","education","academic"]},
+   {label:"Science & Research",sector:"Science & Technology",terms:["research","scientist","dst","dbt","csir","drdo","isro","dhr","icmr","laboratory"]},
+   {label:"Public Sector Undertakings",sector:"Public Sector Undertaking",terms:["psu","ongc","ntpc","bhel","gail","sail","coal india","power grid","nhpc","engineer trainee"]},
+   {label:"Courts & Judiciary",sector:"Judiciary",terms:["high court","supreme court","district court","judicial","court","stenographer court","civil judge"]},
+   {label:"Agriculture & Rural Development",sector:"Agriculture & Rural Development",terms:["agriculture","farmer","rural development","fisheries","veterinary","animal husbandry","forest","wildlife"]},
+   {label:"State Public Service Commission",sector:"State Government",terms:["public service commission","psc","tnpsc","uppsc","bpsc","mpsc","opsc","kpsc","appsc"]},
+   {label:"Postal & Communications",sector:"Communications",terms:["postal","post office","india post","gds","telecom","department of posts"]}
+  ];
+  const types=[
+   {label:"Direct Recruitment",terms:["recruitment","vacancy","vacancies","apply online","application invited","direct recruitment","selection"]},
+   {label:"Apprenticeship",terms:["apprentice","apprenticeship","trade apprentice"]},
+   {label:"Faculty / Teaching",terms:["teacher","faculty","professor","lecturer","assistant professor","tgt","pgt","prt"]},
+   {label:"Internship / Fellowship",terms:["intern","internship","fellowship","young professional","project fellow"]},
+   {label:"Deputation / Contract",terms:["deputation","contract basis","contractual","consultant","engagement"]},
+   {label:"Results / Exam Updates",terms:["result","merit list","score card","answer key","admit card","hall ticket","syllabus"]},
+   {label:"Admission / Counselling",terms:["admission","counselling","counseling","entrance exam"]}
+  ];
+  const hay=t=>[t.title,t.category,t.task_type,t.source_name,t.source_url,t.notification_url,JSON.stringify(t.extracted_data||{})].filter(Boolean).join(" ").toLowerCase();
+  const score=(text,terms)=>terms.reduce((n,term)=>n+(text.includes(term)?(term.length>5?2:1):0),0);
+  const analysed=rows.map(t=>{
+   const text=hay(t),ranked=rules.map(r=>({r,s:score(text,r.terms)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+   const best=ranked[0],second=ranked[1],dept=best&&(!second||best.s>second.s)?best.r.label:null,sector=dept?best.r.sector:null;
+   const typeRank=types.map(r=>({r,s:score(text,r.terms)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s),jobType=typeRank[0]?.r.label||null;
+   const confidence=best?(second&&best.s-second.s<2?"Low":best.s>=4?"Medium":"Low"):"Unclassified";
+   return {task:t,dept,sector,jobType,confidence,review:!dept||confidence==="Low"||!jobType};
+  });
+  const grouped=new Map();analysed.forEach(x=>{const key=x.dept||"Needs manual classification";grouped.set(key,(grouped.get(key)||[]).concat(x));});
+  [["Pending notices analysed",rows.length],["Department suggestions",analysed.filter(x=>x.dept).length],["Needs manual classification",analysed.filter(x=>x.review).length]].forEach(([label,value])=>{const box=document.createElement("div");box.className="triageStat";const b=document.createElement("b");b.textContent=value;const span=document.createElement("span");span.textContent=label;box.append(b,span);stats.append(box);});
+  const summary=document.createElement("div");summary.className="reportList";const h=document.createElement("h4");h.textContent="Department / Sector Summary";summary.append(h);
+  [...grouped.entries()].sort((a,b)=>b[1].length-a[1].length).forEach(([name,items])=>{const p=document.createElement("p");p.textContent=name+" · "+items.length+" notice(s)"+(items[0]?.sector?" · "+items[0].sector:"");summary.append(p);});root.append(summary);
+  const needs=analysed.filter(x=>x.review),list=document.createElement("div");list.className="reportList";const title=document.createElement("h4");title.textContent="Manual Classification Review ("+needs.length+")";list.append(title);
+  if(!needs.length){const p=document.createElement("p");p.className="muted";p.textContent="No low-confidence classifications in this sample. Admin must still confirm each suggestion from the official notification.";list.append(p);}
+  needs.slice(0,25).forEach(x=>{const box=document.createElement("div");box.className="triageItem";const b=document.createElement("strong");b.textContent=x.task.title||"Untitled task";const p=document.createElement("p");p.className="muted";p.textContent=(x.task.source_name||"Unknown source")+" · Department: "+(x.dept||"Unclassified")+" · Sector: "+(x.sector||"Unclear")+" · Type: "+(x.jobType||"Unclear")+" · Confidence: "+x.confidence;box.append(b,p);const url=x.task.source_url||x.task.notification_url;try{const u=new URL(url);if(u.protocol==="https:"){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open official source";box.append(a);}}catch{}const btn=document.createElement("button");btn.className="secondary reportAction";btn.textContent="Open Human Review";btn.addEventListener("click",()=>openTab("review"));box.append(btn);list.append(box);});
+  if(needs.length>25){const p=document.createElement("p");p.className="muted";p.textContent="Showing 25 of "+needs.length+" items. Open Human Review for the full queue.";list.append(p);}root.append(list);
+ }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Classification analysis unavailable: "+e.message;root.append(p);}
+}
 
 async function loadJobDataCompleteness(){
  const stats=$("completenessStats"),root=$("completenessResults");if(!stats||!root)return;stats.replaceChildren();root.replaceChildren();
@@ -499,6 +550,7 @@ $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence
 $("refreshChangeDetector").addEventListener("click",loadRecruitmentChangeDetector);
 $("refreshDuplicateNotice").addEventListener("click",loadDuplicateNoticeReview);
 $("refreshCompleteness").addEventListener("click",loadJobDataCompleteness);
+$("refreshClassification").addEventListener("click",loadJobClassificationIntelligence);
 $("sourcePrev").addEventListener("click",()=>{if(sourceCandidatePage>0){sourceCandidatePage--;loadSourceCandidates();}});
 $("sourceNext").addEventListener("click",()=>{sourceCandidatePage++;loadSourceCandidates();});
 $("sourceCandidateSearch").addEventListener("input",()=>{sourceCandidatePage=0;loadSourceCandidates();});
