@@ -35,7 +35,9 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 .reportList h4{margin:0 0 8px;font-size:14px}
 .reportItem{border-top:1px solid var(--line);padding:9px 0;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .reportItem:first-of-type{border-top:0}.reportItem ul{margin:5px 0 0;padding-left:19px}
-.reportAction{margin-top:7px;padding:7px 10px;font-size:12px}\n.triageGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.triageStat{border:1px solid var(--line);border-radius:9px;background:#fff;padding:11px}.triageStat b{display:block;font-size:22px;color:var(--blue)}.triageItem{padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.triageItem:first-child{border-top:0}\n@media(max-width:650px){.triageGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reportAction{margin-top:7px;padding:7px 10px;font-size:12px}
+.triageGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.triageStat{border:1px solid var(--line);border-radius:9px;background:#fff;padding:11px}.triageStat b{display:block;font-size:22px;color:var(--blue)}.triageItem{padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45;overflow-wrap:anywhere}.triageItem:first-child{border-top:0}
+@media(max-width:650px){.triageGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.reportLists{grid-template-columns:1fr}}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:10px 5px}.stat b{font-size:21px}.panel iframe{height:75vh;min-height:620px}}
 </style>
@@ -76,7 +78,8 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <div class="stat"><b id="failedChecks">—</b>Failed PDF Checks</div>
 </div>
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
-<p id="summaryMsg" class="muted"></p>\n<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
+<p id="summaryMsg" class="muted"></p>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Daily AI Quality Report</h3><button id="runAuditNow" class="secondary reportAction">Run Audit Now</button></div><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportList" style="margin-top:12px"><h4>Job Deadline Alerts</h4><div id="deadlineDetails" class="muted">No deadline report loaded.</div></div><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
 </div>
 
@@ -297,7 +300,8 @@ if(error)throw error;await showWorkspace();
 finally{$("loginBtn").disabled=false;}
 });
 $("refresh").addEventListener("click",refreshOverview);
-$("runAuditNow").addEventListener("click",runQualityAudit);\n$("refreshTriage").addEventListener("click",loadPendingTriage);
+$("runAuditNow").addEventListener("click",runQualityAudit);
+$("refreshTriage").addEventListener("click",loadPendingTriage);
 $("reset").addEventListener("click",()=>{if(confirm("Reset today's checklist?")){localStorage.removeItem(storeKey);checklist();}});
 async function logout(){await db.auth.signOut();location.reload();}
 $("logoutTop").addEventListener("click",logout);
