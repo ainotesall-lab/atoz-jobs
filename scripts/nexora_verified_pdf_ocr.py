@@ -69,6 +69,8 @@ def verified_needs_ocr(task):
         and (attachment.get("admin_verified") is True or attachment.get("automated_verified") is True)
         and attachment.get("url") == task.get("notification_url")
         and reader.get("status") == "needs_ocr"
+        and (data.get("nexora_ocr") or {}).get("status") != "manual_review_required"
+        and int((data.get("nexora_ocr") or {}).get("failure_count", 0)) < 3
         and bool(task.get("source_url"))
         and bool(task.get("notification_url"))
         and allowed(task["notification_url"], task["source_url"])
@@ -149,9 +151,43 @@ def save_result(task, pages, text, size):
         "file_size_bytes": size,
         "message": "OCR extracted from the exact verified official PDF. Admin retains final review and publishing control."
     }
+    data["nexora_ocr"] = {
+        "status": "completed",
+        "failure_count": int((data.get("nexora_ocr") or {}).get("failure_count", 0)),
+        "completed_at": datetime.now(timezone.utc).isoformat()
+    }
     payload = {"extracted_data": data,
                "verification_notes": "OCR completed from the exact verified official PDF. Check extracted fields against the original before any approval or publishing."}
     api("PATCH", "/rest/v1/ai_job_tasks?id=eq." + task["id"], payload)
+
+def save_failure(task, error):
+    current = api(
+        "GET",
+        "/rest/v1/ai_job_tasks?select=id,status,notification_url,extracted_data&id=eq."
+        + task["id"] + "&limit=1"
+    )
+    if not current:
+        return
+    latest = current[0]
+    data = latest.get("extracted_data") or {}
+    attachment = data.get("pdf_attachment") or {}
+    if (
+        latest.get("notification_url") != task["notification_url"]
+        or latest.get("status") not in ("needs_approval", "approved")
+        or (attachment.get("admin_verified") is not True and attachment.get("automated_verified") is not True)
+        or attachment.get("url") != task["notification_url"]
+    ):
+        return
+    previous = data.get("nexora_ocr") or {}
+    failures = int(previous.get("failure_count", 0)) + 1
+    data["nexora_ocr"] = {
+        "status": "manual_review_required" if failures >= 3 else "retry_pending",
+        "failure_count": failures,
+        "last_error": str(error)[:500],
+        "last_attempt_at": datetime.now(timezone.utc).isoformat()
+    }
+    api("PATCH", "/rest/v1/ai_job_tasks?id=eq." + task["id"], {"extracted_data": data})
+
 
 def main():
     tasks = get_tasks()
@@ -170,7 +206,11 @@ def main():
                 processed += 1
                 print(f"OCR saved: {pages} pages, {len(text)} characters")
         except Exception as exc:
-            # Do not mark verified, approve, reject, or publish on processing errors.
+            # Retry at most three times; then leave the task for Admin review.
+            try:
+                save_failure(task, exc)
+            except Exception as save_exc:
+                print("Could not save OCR retry metadata:", str(save_exc)[:300])
             print("OCR deferred for task", task["id"], ":", str(exc)[:500])
     print(f"Completed OCR tasks: {processed}")
 
