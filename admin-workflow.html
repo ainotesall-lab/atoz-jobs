@@ -80,6 +80,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportList" style="margin-top:12px"><h4>Notice Type Signals</h4><p class="muted">Keyword-based suggestions only. Admin must confirm the actual notice type from the official source.</p><div id="triageTypes" class="reportLists"><p class="muted">Loading...</p></div></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Official Source Discovery</h3><button id="refreshSources" class="secondary reportAction">Refresh Sources</button></div><p class="muted">NEXORA discovers additional portals from trusted directories. Review each source before it is added to the monitored registry. Approving a source enables discovery monitoring only; it never approves or publishes a job.</p><p id="sourceCandidateSummary" class="muted">Loading source candidates...</p><div id="sourceCandidates"></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Daily AI Quality Report</h3><button id="runAuditNow" class="secondary reportAction">Run Audit Now</button></div><p id="qualityReport" class="muted">Waiting for the latest scheduled audit...</p><p id="qualityAlerts" class="muted"></p><div class="reportList" style="margin-top:12px"><h4>Job Deadline Alerts</h4><div id="deadlineDetails" class="muted">No deadline report loaded.</div></div><div class="reportLists"><div class="reportList"><h4>Duplicate Review</h4><div id="duplicateDetails" class="muted">No report loaded.</div></div><div class="reportList"><h4>Job Data Review</h4><div id="validationDetails" class="muted">No report loaded.</div></div></div></div>
 </div>
 
@@ -172,7 +173,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();
+checklist();await refreshOverview();await loadSourceCandidates();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -247,6 +248,37 @@ addRows(content,[...generalRows,...resultRows.filter(t=>!generalRows.includes(t)
 addRows(pdf,noPdfRows,"All pending tasks currently have a PDF or notification link.");
 }catch(e){const p=document.createElement("p");p.className="muted";p.textContent="Triage unavailable: "+e.message;stats.append(p);}
 }
+async function loadSourceCandidates(){
+const root=$("sourceCandidates");root.replaceChildren();
+try{
+const {data,error}=await db.from("ai_source_discovery_candidates").select("id,source_name,source_url,official_domain,sector,discovered_from,confidence,created_at").eq("status","pending_admin_review").order("confidence",{ascending:false}).order("created_at",{ascending:false}).limit(100);
+if(error)throw error;
+const rows=data||[];$("sourceCandidateSummary").textContent=rows.length+" source candidates awaiting Admin verification. These are directory leads, not yet trusted sources.";
+if(!rows.length){const p=document.createElement("p");p.className="muted";p.textContent="No source candidates are waiting for review.";root.append(p);return;}
+rows.forEach(item=>{
+const box=document.createElement("div");box.className="reportItem";
+const title=document.createElement("strong");title.textContent=item.source_name||"Unnamed source";
+const meta=document.createElement("p");meta.className="muted";meta.textContent=(item.sector||"Unclassified")+" · Domain: "+(item.official_domain||"unknown")+" · Confidence: "+Math.round(Number(item.confidence||0)*100)+"%";
+const link=document.createElement("a");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open source website";link.style.display="inline-block";link.style.margin="5px 12px 5px 0";
+const evidence=document.createElement("p");evidence.className="muted";evidence.textContent="Discovered from: "+(item.discovered_from||"Directory source");
+const approve=document.createElement("button");approve.className="reportAction";approve.textContent="Approve & Monitor";
+approve.addEventListener("click",async()=>{
+if(!confirm("Verify this is the correct official recruitment / employment portal before approving. Add it to monitored sources?"))return;
+approve.disabled=true;
+try{const {data,error}=await db.rpc("admin_review_source_candidate",{p_candidate_id:item.id,p_decision:"approve",p_notes:"Verified and approved by Admin from the official directory."});if(error)throw error;if(!data?.success)throw new Error(data?.error||"Approval failed.");say("summaryMsg","Source approved and monitoring enabled. Job publishing remains Admin-controlled.");await loadSourceCandidates();await refreshOverview();}
+catch(e){say("summaryMsg","Could not approve source: "+e.message,true);approve.disabled=false;}
+});
+const reject=document.createElement("button");reject.className="reportAction logout";reject.style.marginLeft="7px";reject.textContent="Reject";
+reject.addEventListener("click",async()=>{
+const reason=prompt("Reason for rejecting this source (optional):","Not an official recruitment portal");
+if(reason===null)return;reject.disabled=true;
+try{const {error}=await db.rpc("admin_review_source_candidate",{p_candidate_id:item.id,p_decision:"reject",p_notes:reason});if(error)throw error;await loadSourceCandidates();}
+catch(e){say("summaryMsg","Could not reject source: "+e.message,true);reject.disabled=false;}
+});
+box.append(title,meta,link,evidence,approve,reject);root.append(box);
+});
+}catch(e){$("sourceCandidateSummary").textContent="Source discovery review unavailable: "+e.message;}
+}
 async function runQualityAudit(){
 const b=$("runAuditNow");b.disabled=true;b.textContent="Running Audit...";
 try{
@@ -302,7 +334,8 @@ if(error)throw error;await showWorkspace();
 }catch(err){say("loginMsg",err.message,true);}
 finally{$("loginBtn").disabled=false;}
 });
-$("refresh").addEventListener("click",refreshOverview);
+$("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
+$("refreshSources").addEventListener("click",loadSourceCandidates);
 $("runAuditNow").addEventListener("click",runQualityAudit);
 $("refreshTriage").addEventListener("click",loadPendingTriage);
 $("reset").addEventListener("click",()=>{if(confirm("Reset today's checklist?")){localStorage.removeItem(storeKey);checklist();}});
