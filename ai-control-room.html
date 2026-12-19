@@ -147,6 +147,8 @@ hr{border:0;border-top:1px solid #293653;margin:18px 0}
   </form>
   <p id="sourceMsg" class="msg"></p>
   <div id="sourceHealth" class="muted">Loading source health...</div>
+  <div class="grid" style="margin-top:12px"><div><label for="sourceHealthSearch">Search sources</label><input id="sourceHealthSearch" type="search" placeholder="Search name, domain or sector..." autocomplete="off"></div><div><label for="sourceHealthFilter">Filter by health</label><select id="sourceHealthFilter"><option value="all">All sources</option><option value="healthy">Healthy / No recent errors</option><option value="failure">Failures detected</option><option value="stale">Check overdue</option><option value="off">Monitoring off</option><option value="inactive">Inactive</option></select></div></div>
+  <p id="sourceHealthResults" class="muted" aria-live="polite">All source records</p>
   <div id="sourceList" class="muted">Loading sources...</div>
  </div>
 
@@ -242,7 +244,7 @@ async function loadDashboard(){
   $("pendingTasks").textContent=tasks.filter(x=>x.status==="pending").length;
   $("approvalTasks").textContent=tasks.filter(x=>x.status==="needs_approval").length;
   $("publishedTasks").textContent=tasks.filter(x=>x.status==="published").length;
-  renderTasks(tasks);renderApprovals(tasks);renderSources(sources);renderLogs(logs);renderPdfQueue(pdfRows);
+  renderTasks(tasks);renderApprovals(tasks);window.__nexoraSources=sources;renderSources(sources);renderLogs(logs);renderPdfQueue(pdfRows);
   msg("mainMsg","Dashboard refreshed successfully.");
  }catch(e){msg("mainMsg","Dashboard Error: "+e.message,true);}
  finally{busy=false;}
@@ -308,20 +310,39 @@ function renderSources(sources){
  const failures=sources.filter(s=>(Number(s.consecutive_failures)||0)>0);
  const errors=sources.filter(s=>!!s.last_error);
  const monitoringOff=active.filter(s=>!s.monitoring_enabled);
- const staleChecks=active.filter(s=>s.monitoring_enabled&&(!s.last_checked_at||Date.now()-new Date(s.last_checked_at).getTime()>24*60*60*1000));
+ const staleChecks=active.filter(s=>s.monitoring_enabled&&(!s.last_checked_at||!Number.isFinite(new Date(s.last_checked_at).getTime())||Date.now()-new Date(s.last_checked_at).getTime()>24*60*60*1000));
  $("sourceHealth").innerHTML=sources.length
-  ? `<div class="agent"><b>Source Health Summary</b><p class="muted">Total sources: ${sources.length} | Active: ${active.length} | Monitoring enabled: ${monitoring.length} | Inactive: ${sources.length-active.length}<br>Sources with consecutive failures: <span class="${failures.length?"bad":"good"}">${failures.length}</span> | Sources reporting a last error: <span class="${errors.length?"bad":"good"}">${errors.length}</span><br>Active sources with monitoring off: <span class="${monitoringOff.length?"bad":"good"}">${monitoringOff.length}</span> | Monitoring checks older than 24 hours: <span class="${staleChecks.length?"bad":"good"}">${staleChecks.length}</span></p><p class="muted">Review inactive monitoring and stale checks. A source is never automatically deleted or disabled.</p></div>`
+  ? `<div class="agent"><b>Source Health Summary</b><p class="muted">Total sources: ${sources.length} | Active: ${active.length} | Monitoring enabled: ${monitoring.length} | Inactive: ${sources.length-active.length}<br>Sources with consecutive failures: <span class="${failures.length?"bad":"good"}">${failures.length}</span> | Sources reporting a last error: <span class="${errors.length?"bad":"good"}">${errors.length}</span><br>Active sources with monitoring off: <span class="${monitoringOff.length?"bad":"good"}">${monitoringOff.length}</span> | Monitoring checks older than 24 hours: <span class="${staleChecks.length?"bad":"good"}">${staleChecks.length}</span></p><p class="muted">Health is based on the latest recorded crawler check. This dashboard does not send test requests or change source settings automatically.</p></div>`
   : "No source health data available.";
- $("sourceList").innerHTML=sources.length?sources.map(s=>{
-  const url=safeUrl(s.source_url);
+ const search=($("sourceHealthSearch")?.value||"").trim().toLowerCase();
+ const filter=$("sourceHealthFilter")?.value||"all";
+ const statusOf=s=>{
+  if(!s.is_active)return "inactive";
+  if(!s.monitoring_enabled)return "off";
+  const checked=s.last_checked_at?new Date(s.last_checked_at).getTime():NaN;
+  if(!Number.isFinite(checked)||Date.now()-checked>86400000)return "stale";
+  if((Number(s.consecutive_failures)||0)>0||s.last_error)return "failure";
+  return "healthy";
+ };
+ const labels={inactive:"Inactive",off:"Monitoring off",stale:"Check overdue",failure:"Failures detected",healthy:"Healthy / No recent errors"};
+ const filtered=sources.filter(s=>{
+  const hay=[s.name,s.source_url,s.sector].join(" ").toLowerCase();
+  return (!search||hay.includes(search))&&(filter==="all"||statusOf(s)===filter);
+ }).sort((a,b)=>{
+  const order={failure:0,stale:1,off:2,inactive:3,healthy:4};
+  return order[statusOf(a)]-order[statusOf(b)]||String(a.name||"").localeCompare(String(b.name||""));
+ });
+ $("sourceHealthResults").textContent="Showing "+filtered.length+" of "+sources.length+" sources · Sorted with issues first.";
+ $("sourceList").innerHTML=filtered.length?filtered.map(s=>{
+  const url=safeUrl(s.source_url),health=statusOf(s),last=date(s.last_checked_at);
+  const healthClass=health==="healthy"?"good":(["failure","stale","inactive"].includes(health)?"bad":"warn");
   return `<div class="agent"><b>${esc(s.name)}</b><br>
    ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Open Official Website</a>`:""}
-   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"} | Monitoring: ${s.monitoring_enabled?"On":"Off"}<br>Priority: ${esc(s.priority??"-")} | Last checked: ${esc(date(s.last_checked_at))}<br>Health: ${!s.is_active?"Inactive":!s.monitoring_enabled?"Monitoring off":!s.last_checked_at||!Number.isFinite(new Date(s.last_checked_at).getTime())||Date.now()-new Date(s.last_checked_at).getTime()>86400000?"Check overdue":(Number(s.consecutive_failures)||0)>0?"Failures detected":"No recent errors"}<br>Consecutive failures: <span class="${(s.consecutive_failures||0)>0?"bad":"good"}">${esc(s.consecutive_failures??0)}</span>${s.last_error?`<br><span class="bad">Last error: ${esc(s.last_error)}</span>`:""}</p>
+   <p class="muted">Sector: ${esc(s.sector||"Other")} | ${s.is_active?"Active":"Inactive"} | Monitoring: ${s.monitoring_enabled?"On":"Off"}<br>Priority: ${esc(s.priority??"-")} | Last checked: ${esc(last)}<br>Health: <span class="${healthClass}">${labels[health]}</span><br>Consecutive failures: <span class="${(s.consecutive_failures||0)>0?"bad":"good"}">${esc(s.consecutive_failures??0)}</span>${s.last_error?`<br><span class="bad">Last error: ${esc(s.last_error)}</span>`:""}</p>
    <button class="secondary" data-action="toggle-source" data-id="${esc(s.id)}" data-active="${s.is_active}">
    ${s.is_active?"Deactivate":"Activate"}</button></div>`;
- }).join(""):"No sources added yet.";
+ }).join(""):'<p class="muted">No sources match this search and health filter.</p>';
 }
-
 function renderLogs(logs){
  $("activityList").innerHTML=logs.length?logs.map(x=>`
  <tr><td>${esc(x.agent_name||"-")}</td><td>${esc(x.action||"-")}</td>
@@ -539,6 +560,8 @@ $("loginForm").addEventListener("submit",async e=>{
 
 $("sourceForm").addEventListener("submit",addSource);
 $("refresh").addEventListener("click",loadDashboard);
+$("sourceHealthSearch").addEventListener("input",()=>{if(window.__nexoraSources)renderSources(window.__nexoraSources);});
+$("sourceHealthFilter").addEventListener("change",()=>{if(window.__nexoraSources)renderSources(window.__nexoraSources);});
 $("runPdfReader").addEventListener("click",runPdfReader);
 
 $("approvalList").addEventListener("click",e=>{
