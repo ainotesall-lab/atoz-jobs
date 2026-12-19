@@ -859,7 +859,7 @@ function initToolTabs(){
  const classify=title=>{
   if(/Recruitment Alert Intelligence|Discovered PDF Review Queue|Missing PDF Recovery|Official Notice Status Checker|Duplicate & Superseded|Recruitment Notice Change Detector/i.test(title))return "recruitment";
   if(/Completeness Checker|Eligibility Criteria|Classification & Department|Fact Checker|Data Quality/i.test(title))return "quality";
-  if(/Source Coverage|Source Health Probe|Source Discovery/i.test(title))return "sources";
+  if(/Source Coverage|Source Health Probe|Source Discovery|Coverage Gap/i.test(title))return "sources";
   if(/Admin Action Priority|Pending Task Triage|Freshness & Deadline|Application Window|Application Link Health|Daily Quality|Quality Audit/i.test(title))return "operations";
   return "other";
  };
