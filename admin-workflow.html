@@ -79,6 +79,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 </div>
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
+<div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Admin Action Priority Queue</h3><button id="refreshPriority" class="secondary reportAction">Refresh Priority Queue</button></div><p class="muted">Surfaces tasks that need a concrete Admin action first. Priority is based on exact PDF URL matching, verification state, OCR text, and deadline. This is a read-only queue: it never verifies, approves, rejects, creates drafts, or publishes.</p><div id="priorityStats" class="triageGrid"><p class="muted">Loading priority queue...</p></div><div class="reportLists"><div class="reportList"><h4>Current Notices — Verify PDF First</h4><div id="priorityVerify" class="muted">Loading...</div></div><div class="reportList"><h4>OCR Text — Needs Admin Validation</h4><div id="priorityOcr" class="muted">Loading...</div></div></div><div class="reportList" style="margin-top:12px"><h4>Tasks Missing PDF Links</h4><div id="priorityMissing" class="muted">Loading...</div></div></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Pending Task Triage</h3><button id="refreshTriage" class="secondary reportAction">Refresh Triage</button></div><p class="muted">Read-only classification of pending AI tasks. Categories can overlap. Nothing is automatically rejected, deleted, approved or published.</p><div id="triageStats" class="triageGrid"><p class="muted">Loading triage...</p></div><div class="reportList" style="margin-top:12px"><h4>Notice Type Signals</h4><p class="muted">Keyword-based suggestions only. Admin must confirm the actual notice type from the official source.</p><div id="triageTypes" class="reportLists"><p class="muted">Loading...</p></div></div><div class="reportLists"><div class="reportList"><h4>Needs Content Review</h4><div id="triageContent" class="muted">Loading...</div></div><div class="reportList"><h4>Missing PDF / Source Link</h4><div id="triagePdf" class="muted">Loading...</div></div></div></div>
 
 
@@ -184,7 +185,7 @@ if(a.error)throw a.error;if(!a.data)throw new Error("This account is not an Admi
 async function showWorkspace(){
 await verifyAdmin();
 $("login").classList.add("hidden");$("workspace").classList.remove("hidden");$("logoutTop").classList.remove("hidden");
-checklist();await refreshOverview();await loadDiscoveredPdfQueue();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();await loadEligibilityCriteriaIntelligence();
+checklist();await refreshOverview();await loadAdminPriorityQueue();await loadDiscoveredPdfQueue();await loadSourceCandidates();await loadRecruitmentAlertIntelligence();await loadNoticeFreshness();await loadRecruitmentChangeDetector();await loadDuplicateNoticeReview();await loadJobDataCompleteness();await loadJobClassificationIntelligence();await loadEligibilityCriteriaIntelligence();
 }
 async function count(query){const r=await query;if(r.error)throw r.error;return r.count??0;}
 async function refreshOverview(){
@@ -223,6 +224,40 @@ await loadDailyReport();
 }catch(e){say("summaryMsg","Some live counts could not load: "+e.message,true);}
 finally{loading=false;}
 }
+async function loadAdminPriorityQueue(){
+ const stats=$("priorityStats"),verify=$("priorityVerify"),ocr=$("priorityOcr"),missing=$("priorityMissing");
+ [stats,verify,ocr,missing].forEach(x=>x.replaceChildren());
+ try{
+  const {data,error}=await db.from("ai_job_tasks").select("id,title,category,task_type,source_name,last_date,notification_url,source_url,extracted_data,created_at").eq("status","needs_approval").order("created_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  const rows=data||[],today=new Date().toLocaleDateString("en-CA");
+  const exactPdf=t=>!!t.notification_url&&t.extracted_data?.pdf_attachment?.url===t.notification_url;
+  const adminVerified=t=>t.extracted_data?.pdf_attachment?.admin_verified===true||t.extracted_data?.pdf_attachment?.automated_verified===true;
+  const hasText=t=>["completed","completed_ocr"].includes(t.extracted_data?.pdf_reader?.status)&&String(t.extracted_data?.pdf_reader?.extracted_text||"").trim().length>=150;
+  const current=t=>!!t.last_date&&t.last_date>=today;
+  const needsVerify=rows.filter(t=>current(t)&&exactPdf(t)&&!adminVerified(t));
+  const ocrNeedsValidation=rows.filter(t=>hasText(t)&&!adminVerified(t));
+  const noPdf=rows.filter(t=>!t.notification_url&&!t.extracted_data?.pdf_attachment?.url);
+  const addStat=(label,value)=>{const el=document.createElement("div");el.className="triageStat";const b=document.createElement("b");b.textContent=value;const s=document.createElement("span");s.textContent=label;el.append(b,s);stats.append(el);};
+  addStat("Pending Admin tasks",rows.length);addStat("Current PDF verification",needsVerify.length);addStat("OCR text awaiting validation",ocrNeedsValidation.length);addStat("Missing PDF links",noPdf.length);
+  const addList=(root,list,empty)=>{if(!list.length){const p=document.createElement("p");p.className="muted";p.textContent=empty;root.append(p);return;}
+   list.slice(0,8).forEach(t=>{const item=document.createElement("div");item.className="triageItem";
+    const title=document.createElement("strong");title.textContent=t.title||"Untitled task";
+    const meta=document.createElement("p");meta.className="muted";meta.textContent=(t.source_name||"Unknown source")+" · "+(t.category||"Unclassified")+" · "+(t.last_date?"Deadline: "+t.last_date:"Deadline missing");
+    const reason=document.createElement("p");reason.className="muted";reason.textContent=exactPdf(t)?"PDF URL matches the task URL, but Admin verification is still required.":("OCR text is present ("+String(t.extracted_data?.pdf_reader?.extracted_text||"").trim().length+" characters). Confirm it against the official notice and PDF.");
+    item.append(title,meta,reason);
+    const link=(url,label)=>{if(!url||!/^https:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;item.append(a,document.createTextNode(" · "));};
+    link(t.source_url,"Official source");link(t.notification_url,"PDF / notification");
+    const btn=document.createElement("button");btn.className="secondary reportAction";btn.textContent="Open Human Review";btn.addEventListener("click",()=>openTab("review"));item.append(btn);root.append(item);
+   });
+   if(list.length>8){const p=document.createElement("p");p.className="muted";p.textContent="Showing 8 of "+list.length+" tasks. Open Human Review for the full list.";root.append(p);}
+  };
+  addList(verify,needsVerify,"No current-deadline tasks with an exact PDF URL match are waiting for Admin PDF verification.");
+  addList(ocr,ocrNeedsValidation,"No OCR text is currently waiting for Admin validation.");
+  addList(missing,noPdf,"No pending tasks are missing PDF links.");
+ }catch(e){[stats,verify,ocr,missing].forEach(x=>{const p=document.createElement("p");p.className="muted";p.textContent="Priority queue unavailable: "+e.message;x.append(p);});}
+}
+
 async function loadPendingTriage(){
 const stats=$("triageStats"),content=$("triageContent"),pdf=$("triagePdf"),types=$("triageTypes");
 stats.replaceChildren();content.replaceChildren();pdf.replaceChildren();types.replaceChildren();
@@ -655,6 +690,7 @@ finally{$("loginBtn").disabled=false;}
 });
 $("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
 $("refreshSources").addEventListener("click",loadSourceCandidates);
+$("refreshPriority").addEventListener("click",loadAdminPriorityQueue);
 $("refreshPdfQueue").addEventListener("click",loadDiscoveredPdfQueue);
 $("refreshAlertIntel").addEventListener("click",loadRecruitmentAlertIntelligence);
 $("refreshFreshness").addEventListener("click",loadNoticeFreshness);
