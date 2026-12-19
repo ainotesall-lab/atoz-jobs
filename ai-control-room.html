@@ -482,6 +482,7 @@ async function runScannedOcr(id,button){
 
 async function updateTask(id,action){
  if(action==="save-pdf"){await saveVerifiedPdf(id);return;}
+ let approvedTitle="";
  let rejectionReason="";
  if(action==="reject"){
   rejectionReason=prompt("Enter a clear rejection reason (minimum 10 characters):")||"";
@@ -490,7 +491,7 @@ async function updateTask(id,action){
  }
  try{
   const {data:task,error:readError}=await db.from("ai_job_tasks")
-   .select("id,status,notification_url,extracted_data").eq("id",id).maybeSingle();
+   .select("id,title,status,notification_url,extracted_data").eq("id",id).maybeSingle();
   if(readError)throw readError;
   if(!task||task.status!=="needs_approval")throw new Error("Task is no longer waiting for approval. Refresh dashboard.");
   if(action==="approve"){
@@ -505,7 +506,8 @@ async function updateTask(id,action){
    }else if(!confirm("Have you checked the latest official announcement and confirmed this exact PDF belongs to this recruitment? A clean automated scan does not guarantee the notice is current. Approve to Draft? It will NOT be published automatically."))return;
    const {error}=await db.rpc("approve_ai_task",{p_task_id:id});
    if(error)throw error;
-   msg("mainMsg","Approved to Draft. Open Admin Panel to review and publish manually.");
+   approvedTitle=task.title||"";
+   msg("mainMsg","Approved to Draft. Open the Admin Panel to review the saved Draft; publishing remains a separate Admin action.");
   }else{
    const {data,error}=await db.rpc("reject_ai_task",{
     p_task_id:id,p_reason:rejectionReason.trim()
@@ -515,6 +517,13 @@ async function updateTask(id,action){
    msg("mainMsg","Task rejected with reason and kept unpublished.");
   }
   await loadDashboard();
+  if(action==="approve"&&approvedTitle){
+   const link=document.createElement("a");
+   link.href="Admin.html?search="+encodeURIComponent(approvedTitle);
+   link.textContent=" Open this Draft in Admin Panel";
+   link.style.marginLeft="6px";
+   $("mainMsg").appendChild(link);
+  }
  }catch(e){msg("mainMsg","Task action failed: "+e.message,true);}
 }
 
