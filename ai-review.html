@@ -85,6 +85,8 @@ const $=id=>document.getElementById(id);
 const cfg=window.APP_CONFIG||{};
 let db=null;
 let loading=false;
+let factChecksByTask={};
+let eligibilityByTask={};
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -205,6 +207,26 @@ ${preview?`<details><summary>View automated text sample (${esc(p.extracted_text_
 </div>`;
 }
 
+function aiReviewInsightsBlock(t){
+ const fact=factChecksByTask[t.id];
+ const eligibility=eligibilityByTask[t.id];
+ const pretty=v=>esc(JSON.stringify(v??{},null,2));
+ const when=v=>v?.created_at?new Date(v.created_at).toLocaleString():"";
+ return `
+ <div class="card" style="margin:10px 0;padding:12px">
+  <b>Automated Review Results</b>
+  <p class="muted">AI findings are evidence for Admin review only. They do not confirm authenticity, determine candidate eligibility, approve, or publish.</p>
+  <details ${fact?"":"open"}>
+   <summary>Fact Check: ${esc(fact?.outcome||"Not run")} ${fact?"· "+esc(fact.score)+"/100":""}</summary>
+   ${fact?`<p class="muted">Version: ${esc(fact.checker_version||"")} · ${esc(when(fact))}</p><p class="status">${(fact.issues||[]).length?esc(fact.issues.join(" · ")):"No rule-based issues detected."}</p><pre>${pretty({checks:fact.checks,evidence:fact.evidence})}</pre>`:"<p class=\"muted\">Fact Checker has not produced a run for this task yet.</p>"}
+  </details>
+  <details ${eligibility?"":"open"}>
+   <summary>Eligibility Extraction: ${esc(eligibility?.outcome||"Not run")}</summary>
+   ${eligibility?`<p class="muted">Version: ${esc(eligibility.engine_version||"")} · ${esc(when(eligibility))}</p><p class="status">${(eligibility.issues||[]).length?esc(eligibility.issues.join(" · ")):"No missing extraction fields reported."}</p><pre>${pretty({criteria:eligibility.criteria,evidence:eligibility.evidence})}</pre>`:"<p class=\"muted\">Eligibility Checker runs only for recruitment tasks and has not produced a result yet.</p>"}
+  </details>
+ </div>`;
+}
+
 function processedCard(t){
 const reader=t.extracted_data?.pdf_reader||{};
 const jobId=t.published_job_id;
@@ -254,6 +276,7 @@ PDF: ${pdf?"Admin verified":"Not verified"}
 <p>${links(t)}</p>
 ${precheckBlock(t)}
 ${ocrBlock(t)}
+${aiReviewInsightsBlock(t)}
 
 <div class="grid">
 <div>
@@ -319,6 +342,19 @@ const batch=data||[];
 all=all.concat(batch);
 if(batch.length<500)break;
 offset+=500;
+}
+
+factChecksByTask={};eligibilityByTask={};
+const taskIds=all.map(t=>t.id);
+if(taskIds.length){
+ const [factResult,eligibilityResult]=await Promise.all([
+  db.from("ai_fact_check_runs").select("task_id,checker_version,outcome,score,checks,evidence,issues,created_at").in("task_id",taskIds).order("created_at",{ascending:false}),
+  db.from("ai_eligibility_runs").select("task_id,engine_version,outcome,criteria,evidence,issues,created_at").in("task_id",taskIds).order("created_at",{ascending:false})
+ ]);
+ if(factResult.error)throw factResult.error;
+ if(eligibilityResult.error)throw eligibilityResult.error;
+ for(const run of factResult.data||[])if(!factChecksByTask[run.task_id])factChecksByTask[run.task_id]=run;
+ for(const run of eligibilityResult.data||[])if(!eligibilityByTask[run.task_id])eligibilityByTask[run.task_id]=run;
 }
 
 const processed=all.filter(t=>
