@@ -881,7 +881,7 @@ function initToolTabs(){
   const title=heading?.textContent||"";
   const group=classify(title);
   panes[group].append(card);
-  if(/Missing PDF Recovery AI|Official Notice Status Checker AI|Discovered PDF Review Queue|Recruitment Alert Intelligence/i.test(title))card.dataset.simpleShow="true";
+  if(/Admin Action Priority Queue|Missing PDF Recovery AI|Official Notice Status Checker AI|Discovered PDF Review Queue/i.test(title))card.dataset.simpleShow="true";
  });
  const activate=name=>{
   document.querySelectorAll("[data-tool-tab]").forEach(b=>b.classList.toggle("active",b.dataset.toolTab===name));
