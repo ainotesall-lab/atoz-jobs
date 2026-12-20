@@ -393,7 +393,7 @@ html+=pending.length?pending.map(reviewCard).join(""):'<div class="card">No pend
 
 html+=`<h2 class="section-title">Waiting for OCR / PDF Processing (${waiting.length})</h2>`;
 html+=waiting.length?waiting.map(t=>`
-<article class="task">
+<article class="task" data-task="${esc(t.id)}">
 <h3>${esc(t.title||"Untitled task")}</h3>
 ${staleWarning(t)}
 <p class="status">Waiting — Admin PDF verification and current OCR required</p>
@@ -401,6 +401,7 @@ ${staleWarning(t)}
 ${t.extracted_data?.pdf_reader?.status==="completed"&&!isReviewReady(t)?'<p class="status">Legacy extraction detected. Re-run PDF Reader after verifying the exact official PDF.</p>':""}
 <p>${links(t)}</p>
 ${precheckBlock(t)}
+<p class="msg" data-message aria-live="polite"></p>
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
 
 html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
