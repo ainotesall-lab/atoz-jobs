@@ -24,6 +24,7 @@ textarea{min-height:100px}
 .btn{border:0;border-radius:6px;padding:11px 14px;margin:4px 3px 4px 0;font-weight:bold;cursor:pointer}
 .primary{background:var(--blue);color:white}
 .green{background:var(--green);color:white}
+.violet{background:#7041b8;color:white}
 .red{background:var(--red);color:white}
 .light{background:#eaf0f8;color:var(--blue)}
 .gold{background:#f5b82e;color:#17233c}
@@ -35,7 +36,7 @@ textarea{min-height:100px}
 .row{border-bottom:1px solid var(--line);padding:13px 0}
 .row:last-child{border:0}
 .adminQuickNav{position:sticky;top:0;z-index:20;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:10px 0;margin:10px 0 14px;border-bottom:1px solid var(--line)}
-.adminQuickNav a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:42px;box-shadow:0 2px 6px #102b5518}
+.adminQuickNav a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;min-height:44px;box-shadow:0 2px 6px #102b5518}
 #jobFormCard,#manageUpdatesCard{scroll-margin-top:78px}
 .row strong{color:var(--blue)}
 .muted{font-size:12px;color:var(--muted)}
@@ -751,7 +752,7 @@ quickNav.className="adminQuickNav";
 quickNav.setAttribute("aria-label","Admin quick actions");
 const add=el("a","＋ Add New Update","btn green");
 add.href="#jobFormCard";
-const manage=el("a","📋 Manage Updates","btn primary");
+const manage=el("a","📋 Manage Updates","btn violet");
 manage.href="#manageUpdatesCard";
 quickNav.append(add,manage);
 }
