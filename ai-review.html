@@ -159,66 +159,62 @@ return `
 }
 
 function precheckBlock(t){
-const p=t.extracted_data?.automated_pdf_precheck;
-const att=t.extracted_data?.pdf_attachment||{};
-const reader=t.extracted_data?.pdf_reader||{};
-const expected=safeUrl(t.notification_url);
-const attached=safeUrl(att.url);
-const exactMatch=!!expected&&!!attached&&expected===attached;
-const ready=["completed","completed_ocr"].includes(reader.status)&&att.admin_verified===true&&exactMatch;
-if(!p)return `
-<div class="card" style="margin:10px 0;padding:12px">
-<b>PDF Verification Details</b>
-<p class="status">Automated Pre-Check: Not run</p>
-<p class="muted">Admin PDF verification: ${att.admin_verified===true&&exactMatch?"Verified for the exact current PDF":"Not verified"} · OCR: ${esc(reader.status||"Not started")}</p>
-<p class="muted">Run the pre-check and inspect the official PDF before human verification.</p>
-</div>`;
-const risk=String(p.risk_level||"manual_review").replace(/_/g," ").toUpperCase();
-const tone=p.risk_level==="high_confidence"?"#8de0b4":p.risk_level==="suspicious"?"#ff9292":"#f5ce77";
-const warnings=Array.isArray(p.warnings)?p.warnings:[];
-const hard=Array.isArray(p.hard_issues)?p.hard_issues:[];
-const checks=p.checks||{};
-const bytes=Number(p.file_size_bytes||0);
-const size=bytes?((bytes/1024/1024).toFixed(2)+" MB"):"Not available";
-const retry=p.retry_after?new Date(p.retry_after).toLocaleString():"Not scheduled / not applicable";
-const finalUrl=safeUrl(p.final_url);
-const preview=String(p.extracted_text_preview||"").trim();
-return `
-<div class="card" style="margin:10px 0;padding:12px">
-<b>PDF Verification Details</b>
-<p style="color:${tone};font-weight:bold;margin:7px 0">${esc(risk)} · Score ${esc(p.score??"—")}/100</p>
-<p class="muted">
-Pre-Check status: ${esc(p.status||"unknown")} · Attempt: ${esc(p.attempt_count??"—")} · Checked: ${esc(p.checked_at||"—")}<br>
-File size: ${esc(size)} · Content type: ${esc(p.content_type||"Not available")} · Pages: ${esc(checks.pages??"—")}<br>
-PDF signature: ${checks.pdf_signature_valid===true?"Passed":"Not confirmed"} · HTTPS official domain: ${checks.https_official_domain===true?"Passed":"Not confirmed"}<br>
-Redirect domain: ${checks.redirect_stayed_on_official_domain===true?"Passed":"Not confirmed"} · Readable text: ${checks.readable_text_found===true?"Yes":"No / OCR may be needed"}<br>
-Title keyword match: ${checks.title_keyword_match===true?"Passed":"Not confirmed"} · Recruitment signals: ${esc(checks.recruitment_content_signals??"—")}
-</p>
-<p class="muted"><b>Admin PDF verification:</b> ${att.admin_verified===true&&exactMatch?"Verified for exact PDF":"NOT VERIFIED"}<br>
-<b>PDF URL match:</b> ${exactMatch?"Exact match":"Missing or mismatch — do not verify"}<br>
-<b>OCR status:</b> ${esc(reader.status||"Not started")}<br>
-<b>Retry after:</b> ${esc(retry)}</p>
-${att.admin_verified===true&&exactMatch
- ? '<div class="status" style="border:2px solid #16834a;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">✓ PDF VERIFICATION SUCCESSFUL</b><p>This exact PDF URL has been saved and marked Admin verified for this job.</p><p>Next: continue checking the notice details and OCR text below. PDF verification does not approve or publish the job.</p></div>'
- : '<div class="error" style="border:2px solid #b45309;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">! PDF NOT VERIFIED YET</b><p>Do not continue to approval until the button reports success and this card changes to the green success message.</p></div>'
-   + `<label>Official PDF URL — verify it here</label>
- <input type="url" data-pdf-url value="${esc(t.notification_url||att.url||t.extracted_data?.pdf_discovery_candidate?.pdf_url||"")}" placeholder="https://official.gov.in/notice.pdf">
- <button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>
-  <div class="review-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #64748b;border-radius:8px">
-   <label class="check" style="margin:0;flex:1 1 240px">
-    <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
-    <span>I personally compared these details with the original official PDF.</span>
-   </label>
-   <button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
-  </div>`}
-${p.retry_after?'<p class="status">A retry is scheduled. This status does not indicate fraud.</p>':""}
-${finalUrl?`<p class="muted">Final checked URL: <a href="${esc(finalUrl)}" target="_blank" rel="noopener">Open final PDF URL</a></p>`:""}
-${warnings.length?`<p class="status">Warnings</p><ul class="muted">${warnings.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
-${hard.length?`<p class="error">Hard issues</p><ul class="muted">${hard.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
-${p.error?`<p class="error">Check error: ${esc(p.error)}</p>`:""}
-${preview?`<details><summary>View automated text sample (${esc(p.extracted_text_length??preview.length)} characters total)</summary><pre>${esc(preview)}</pre></details>`:""}
-<p class="muted">${esc(p.note||"Preliminary automated technical/content check only. It does not authenticate the issuer or replace Admin review.")}</p>
-</div>`;
+ const p=t.extracted_data?.automated_pdf_precheck;
+ const att=t.extracted_data?.pdf_attachment||{};
+ const reader=t.extracted_data?.pdf_reader||{};
+ const expected=safeUrl(t.notification_url);
+ const attached=safeUrl(att.url);
+ const exactMatch=!!expected&&!!attached&&expected===attached;
+ const ready=["completed","completed_ocr"].includes(reader.status)&&att.admin_verified===true&&exactMatch;
+ const pdfStatus=att.admin_verified===true&&exactMatch
+  ? '<div class="status" style="border:2px solid #16834a;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">✓ PDF VERIFICATION SUCCESSFUL</b><p>This exact PDF URL has been saved and marked Admin verified for this job.</p><p>Next: compare the notice details below. PDF verification does not approve or publish the job.</p></div>'
+  : '<div class="error" style="border:2px solid #b45309;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">! PDF NOT VERIFIED YET</b><p>Verify the official PDF before saving Human Verification.</p></div>';
+ const humanAction=`<div class="review-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #64748b;border-radius:8px">
+  <label class="check" style="margin:0;flex:1 1 240px">
+   <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
+   <span>I personally compared these details with the original official PDF.</span>
+  </label>
+  <button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
+ </div>`;
+ if(!p) return `<div class="card" style="margin:10px 0;padding:12px">
+  <b>PDF Verification Details</b>
+  <p class="status">Automated Pre-Check: Not run</p>
+  <p class="muted">Admin PDF verification: ${att.admin_verified===true&&exactMatch?"Verified for the exact current PDF":"Not verified"} · OCR: ${esc(reader.status||"Not started")}</p>
+  ${att.admin_verified===true&&exactMatch?pdfStatus:`<label>Official PDF URL — verify it here</label><input type="url" data-pdf-url value="${esc(t.notification_url||att.url||"")}" placeholder="https://official.gov.in/notice.pdf"><button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>`}
+  ${humanAction}
+ </div>`;
+ const risk=String(p.risk_level||"manual_review").replace(/_/g," ").toUpperCase();
+ const tone=p.risk_level==="high_confidence"?"#8de0b4":p.risk_level==="suspicious"?"#ff9292":"#f5ce77";
+ const warnings=Array.isArray(p.warnings)?p.warnings:[];
+ const hard=Array.isArray(p.hard_issues)?p.hard_issues:[];
+ const checks=p.checks||{};
+ const bytes=Number(p.file_size_bytes||0);
+ const size=bytes?((bytes/1024/1024).toFixed(2)+" MB"):"Not available";
+ const retry=p.retry_after?new Date(p.retry_after).toLocaleString():"Not scheduled / not applicable";
+ const finalUrl=safeUrl(p.final_url);
+ const preview=String(p.extracted_text_preview||"").trim();
+ return `<div class="card" style="margin:10px 0;padding:12px">
+ <b>PDF Verification Details</b>
+ <p style="color:${tone};font-weight:bold;margin:7px 0">${esc(risk)} · Score ${esc(p.score??"—")}/100</p>
+ <p class="muted">Pre-Check status: ${esc(p.status||"unknown")} · Attempt: ${esc(p.attempt_count??"—")} · Checked: ${esc(p.checked_at||"—")}<br>
+ File size: ${esc(size)} · Content type: ${esc(p.content_type||"Not available")} · Pages: ${esc(checks.pages??"—")}<br>
+ PDF signature: ${checks.pdf_signature_valid===true?"Passed":"Not confirmed"} · HTTPS official domain: ${checks.https_official_domain===true?"Passed":"Not confirmed"}<br>
+ Redirect domain: ${checks.redirect_stayed_on_official_domain===true?"Passed":"Not confirmed"} · Readable text: ${checks.readable_text_found===true?"Yes":"No / OCR may be needed"}<br>
+ Title keyword match: ${checks.title_keyword_match===true?"Passed":"Not confirmed"} · Recruitment signals: ${esc(checks.recruitment_content_signals??"—")}</p>
+ <p class="muted"><b>Admin PDF verification:</b> ${att.admin_verified===true&&exactMatch?"Verified for exact PDF":"NOT VERIFIED"}<br>
+ <b>PDF URL match:</b> ${exactMatch?"Exact match":"Missing or mismatch — do not verify"}<br>
+ <b>OCR status:</b> ${esc(reader.status||"Not started")}<br><b>Retry after:</b> ${esc(retry)}</p>
+ ${pdfStatus}
+ ${att.admin_verified===true&&exactMatch?"":`<label>Official PDF URL — verify it here</label><input type="url" data-pdf-url value="${esc(t.notification_url||att.url||t.extracted_data?.pdf_discovery_candidate?.pdf_url||"")}" placeholder="https://official.gov.in/notice.pdf"><button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>`}
+ ${humanAction}
+ ${p.retry_after?'<p class="status">A retry is scheduled. This status does not indicate fraud.</p>':""}
+ ${finalUrl?`<p class="muted">Final checked URL: <a href="${esc(finalUrl)}" target="_blank" rel="noopener">Open final PDF URL</a></p>`:""}
+ ${warnings.length?`<p class="status">Warnings</p><ul class="muted">${warnings.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
+ ${hard.length?`<p class="error">Hard issues</p><ul class="muted">${hard.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
+ ${p.error?`<p class="error">Check error: ${esc(p.error)}</p>`:""}
+ ${preview?`<details><summary>View automated text sample (${esc(p.extracted_text_length??preview.length)} characters total)</summary><pre>${esc(preview)}</pre></details>`:""}
+ <p class="muted">${esc(p.note||"Preliminary automated technical/content check only. It does not authenticate the issuer or replace Admin review.")}</p>
+ </div>`;
 }
 
 function aiReviewInsightsBlock(t){
