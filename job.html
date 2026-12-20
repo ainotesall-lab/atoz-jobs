@@ -46,7 +46,18 @@ const rows=[["Total posts",j.vacancies],["Eligibility",j.qualification],["Age li
 if(rows.length){const dl=el("dl");rows.forEach(([k,v])=>{const d=el("div");d.append(el("dt",k),el("dd",String(v)));dl.append(d)});box("Important points").append(dl)}
 const text=(t,v)=>{if(v)box(t).append(el("p",v))};
 text("Important dates",j.important_dates);
-if(Array.isArray(j.post_details)&&j.post_details.length){const s=box("Post details");j.post_details.forEach(p=>{s.append(el("p",[p.post_name,p.vacancies!=null&&"Posts: "+p.vacancies,p.qualification&&"Qualification: "+p.qualification,p.age_limit&&"Age: "+p.age_limit,p.pay_level&&"Pay: "+p.pay_level,p.eligibility&&"Eligibility: "+p.eligibility].filter(Boolean).join("\n")))})}
+if(Array.isArray(j.post_details)&&j.post_details.length){
+const s=box("Post-wise Details");
+const wrap=el("div");wrap.style.overflowX="auto";
+const table=el("table");table.style.width="100%";table.style.borderCollapse="collapse";table.style.fontSize="13px";
+const columns=[["Post Name","post_name"],["Vacancies","vacancies"],["Qualification","qualification"],["Age Limit","age_limit"],["Pay Level","pay_level"],["Eligibility / Experience","eligibility"]];
+const thead=el("thead"),hr=el("tr");
+columns.forEach(([label])=>{const th=el("th",label);th.style.cssText="text-align:left;padding:10px 8px;background:var(--brand);color:#fff;border:1px solid var(--line);white-space:nowrap";hr.append(th)});
+thead.append(hr);table.append(thead);
+const tbody=el("tbody");
+j.post_details.forEach((p,i)=>{const tr=el("tr");columns.forEach(([label,key])=>{const td=el("td",p[key]===null||p[key]===undefined||p[key]===""?"—":String(p[key]));td.style.cssText="padding:9px 8px;border:1px solid var(--line);vertical-align:top;min-width:95px;white-space:pre-line";tr.append(td)});if(i%2)tr.style.background="var(--bg)";tbody.append(tr)});
+table.append(tbody);wrap.append(table);s.append(wrap);
+}
 text("Selection process",j.selection_process);
 text("How to apply",j.how_to_apply);
 text("Details",j.description);
