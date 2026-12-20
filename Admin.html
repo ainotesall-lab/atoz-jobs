@@ -86,11 +86,6 @@ textarea{min-height:100px}
 <div class="stat"><b id="drafts">0</b>Drafts</div>
 </div>
 
-<nav class="adminQuickNav" aria-label="Admin quick actions">
-<a class="btn primary" href="#jobFormCard">＋ Add New Update</a>
-<a class="btn light" href="#manageUpdatesCard">📋 Manage Updates</a>
-</nav>
-
 <section class="card" id="jobFormCard">
 <h2 id="formTitle">➕ Add New Update</h2>
 
@@ -747,12 +742,25 @@ await load();
 
 async function loadAI(){
 let box=$("aiRoom");
-
+const dashboard=$("dashboard");
+let quickNav=$("adminQuickNav");
+if(!quickNav){
+quickNav=el("nav");
+quickNav.id="adminQuickNav";
+quickNav.className="adminQuickNav";
+quickNav.setAttribute("aria-label","Admin quick actions");
+const add=el("a","＋ Add New Update","btn primary");
+add.href="#jobFormCard";
+const manage=el("a","📋 Manage Updates","btn light");
+manage.href="#manageUpdatesCard";
+quickNav.append(add,manage);
+}
 if(!box){
 box=el("div");
 box.id="aiRoom";
-$("dashboard").prepend(box);
 }
+dashboard.insertBefore(quickNav,dashboard.firstChild);
+quickNav.after(box);
 
 const [t,l]=await Promise.all([
 db.from("ai_job_tasks")
