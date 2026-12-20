@@ -15,7 +15,7 @@ h1{font-size:1.3rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}
 dl{margin:0}dl div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}dt{flex:0 0 40%;color:var(--mut)}dd{margin:0;flex:1;font-weight:600;overflow-wrap:anywhere}
 p{white-space:pre-line;margin:6px 0;overflow-wrap:anywhere}.mut{color:var(--mut)}
 .btn{display:block;text-align:center;padding:13px;border-radius:8px;margin:8px 0;text-decoration:none;font-weight:700;background:var(--brand);color:#fff}
-.btn.alt{background:#ffdd57;color:#1c2233}
+.btn.alt{background:#ffdd57;color:#1c2233}.contact-wa{background:#168b4b;color:#fff}.contact-ig{background:linear-gradient(110deg,#6c36b7,#d52b78,#f18b35);color:#fff}
 </style>
 </head>
 <body>
@@ -52,6 +52,11 @@ text("How to apply",j.how_to_apply);
 text("Details",j.description);
 const links=[[({results:"Check Result / Score Card",admit_cards:"Download Admit Card",answer_keys:"View Answer Key",syllabus:"View Syllabus"})[j.job_type]||"Apply Online",j.apply_url,"btn"],["Official Notification",j.notification_url,"btn alt"],["Official Website",j.official_website,"btn alt"]].filter(l=>/^https?:\/\//i.test(l[1]||""));
 if(links.length){const s=box("Important links");links.forEach(([t,u,c])=>{const a=el("a",t,c);a.href=u;a.target="_blank";a.rel="noopener noreferrer";s.append(a)})}
+const contact=box("Contact Us for More Details");
+contact.append(el("p","Need help understanding this update? Contact us through our social channels.","mut"));
+const wa=el("a","WhatsApp","btn contact-wa");wa.href="https://whatsapp.com/channel/0029VaDFgls89inr98A3FN0Y";wa.target="_blank";wa.rel="noopener noreferrer";
+const ig=el("a","Instagram","btn contact-ig");ig.href="https://www.instagram.com/nani1_31125/";ig.target="_blank";ig.rel="noopener noreferrer";
+contact.append(wa,ig);
 }catch(e){console.error(e);show("Could not load. Please try again.")}
 })();
 </script>
