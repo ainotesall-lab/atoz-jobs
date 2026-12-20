@@ -165,6 +165,7 @@ const reader=t.extracted_data?.pdf_reader||{};
 const expected=safeUrl(t.notification_url);
 const attached=safeUrl(att.url);
 const exactMatch=!!expected&&!!attached&&expected===attached;
+const ready=["completed","completed_ocr"].includes(reader.status)&&att.admin_verified===true&&exactMatch;
 if(!p)return `
 <div class="card" style="margin:10px 0;padding:12px">
 <b>PDF Verification Details</b>
