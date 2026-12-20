@@ -198,8 +198,9 @@ Title keyword match: ${checks.title_keyword_match===true?"Passed":"Not confirmed
 <b>OCR status:</b> ${esc(reader.status||"Not started")}<br>
 <b>Retry after:</b> ${esc(retry)}</p>
 ${att.admin_verified===true&&exactMatch
- ? '<p class="status">This exact PDF is Admin verified.</p>'
- : `<label>Official PDF URL — verify it here</label>
+ ? '<div class="status" style="border:2px solid #16834a;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">✓ PDF VERIFICATION SUCCESSFUL</b><p>This exact PDF URL has been saved and marked Admin verified for this job.</p><p>Next: continue checking the notice details and OCR text below. PDF verification does not approve or publish the job.</p></div>'
+ : '<div class="error" style="border:2px solid #b45309;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">! PDF NOT VERIFIED YET</b><p>Do not continue to approval until the button reports success and this card changes to the green success message.</p></div>'
+   + `<label>Official PDF URL — verify it here</label>
  <input type="url" data-pdf-url value="${esc(t.notification_url||att.url||t.extracted_data?.pdf_discovery_candidate?.pdf_url||"")}" placeholder="https://official.gov.in/notice.pdf">
  <button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>`}
 ${p.retry_after?'<p class="status">A retry is scheduled. This status does not indicate fraud.</p>':""}
@@ -434,6 +435,8 @@ article.querySelector("[data-message]").textContent=s;
 
 try{
 if(action==="save-pdf"){
+ local("VERIFYING PDF… Please wait. Do not press the button again.");
+ if(btn)btn.textContent="Verifying PDF…";
  const field=article.querySelector("[data-pdf-url]");
  const pdfUrl=safeUrl(field?.value?.trim());
  if(!pdfUrl)throw new Error("Enter a valid HTTPS official PDF URL.");
@@ -441,7 +444,7 @@ if(action==="save-pdf"){
  const {data,error}=await db.rpc("admin_set_task_pdf",{p_task_id:id,p_pdf_url:pdfUrl});
  if(error)throw error;
  if(data!==true)throw new Error("PDF verification was not saved. Check the official domain and task.");
- local("PDF verified for this job. Continue the review here.");
+ local("✓ PDF VERIFICATION SUCCESSFUL. Refreshing this job card to show the saved status…");
 }else if(action==="reject"){
  const reason=prompt("Why are you rejecting this recruitment/update? Enter a clear reason (minimum 10 characters):");
  if(reason===null){if(btn)btn.disabled=false;return;}
@@ -502,8 +505,8 @@ local("Draft created. Job ID: "+data+". Not published.");
 await load();
 
 }catch(e){
-local("Error: "+e.message);
-if(btn)btn.disabled=false;
+local("✕ PDF VERIFICATION FAILED — "+e.message+" Nothing was marked verified. Check the URL and try again.");
+if(btn){btn.disabled=false;btn.textContent="Try Verify PDF Again";}
 }
 }
 
