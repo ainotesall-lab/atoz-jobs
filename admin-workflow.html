@@ -125,8 +125,8 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 
 <nav class="tabs" aria-label="Admin workspace sections">
 <button class="tab active" data-tab="overview">Today</button>
-<button class="tab" data-tab="review">Review & Verify</button>
-<button class="tab" data-tab="jobs">Manage Jobs</button>
+<button class="tab" data-tab="review">Steps 1–3 · Review, Verify & Approve</button>
+<button class="tab" data-tab="jobs">Steps 4–5 · Manage Drafts & Publish</button>
 <button class="tab" data-tab="control">AI Control Room</button>
 </nav>
 
@@ -137,17 +137,13 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 <p id="progress" class="status"></p>
 <button id="reset" class="secondary">Reset Today's Checklist</button>
 <div class="card" style="background:#f8faff;margin-top:16px">
-<h3 style="margin-top:0">Recommended Daily Order</h3>
-<ol>
-<li>Check AI Automation and recent errors in AI Control Room.</li>
-<li>Review new recruitment tasks and original official PDFs.</li>
-<li>Run PDF Reader or scanned PDF OCR only for eligible Admin-verified PDFs.</li>
-<li>Complete Human Review only after comparing details with the original notice.</li>
-<li>Review created Drafts, correct details, and test links.</li>
-<li>Publish only after final manual checks; verify the public website.</li>
-<li>Check expired jobs, duplicates, and failed PDF items.</li>
-</ol>
-<p class="muted">AI discovery and extraction do not approve or publish jobs automatically. Admin review remains required.</p>
+<h3 style="margin-top:0">Your Daily Admin Steps — Follow in This Order</h3>
+<div class="task"><strong>Step 1 · Review new notifications</strong><p class="muted">Open the pending notification and confirm it is a genuine, current update from an official department website.</p></div>
+<div class="task"><strong>Step 2 · Verify the official PDF</strong><p class="muted">Open the official announcement and PDF. Check the exact PDF URL, post name, department, vacancies, eligibility and last date.</p></div>
+<div class="task"><strong>Step 3 · Approve verified notice to Draft</strong><p class="muted">Use Human Review only after checking the original notice. Approve only verified information; otherwise keep it pending or reject it with a reason.</p><button type="button" class="reportAction" data-open-tab="review">Open Steps 1–3</button></div>
+<div class="task"><strong>Step 4 · Check and correct the Draft</strong><p class="muted">Review the job title, category, vacancy details, eligibility, dates and application link in Job Management.</p></div>
+<div class="task"><strong>Step 5 · Publish after final approval</strong><p class="muted">Publish manually only when every detail and link is correct. Then open the public website and confirm the job appears correctly.</p><button type="button" class="reportAction" data-open-tab="jobs">Open Steps 4–5</button></div>
+<p class="muted">AI can discover and prepare information, but it never publishes a job automatically. Final publishing stays with the Admin.</p>
 </div>
 </section>
 
@@ -901,6 +897,7 @@ if(!frame.src||frame.src==="about:blank")frame.src=pages[tab];
 }
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>openTab(b.dataset.tab)));
+document.querySelectorAll("[data-open-tab]").forEach(b=>b.addEventListener("click",()=>openTab(b.dataset.openTab)));
 initToolTabs();
 $("loginForm").addEventListener("submit",async e=>{
 e.preventDefault();$("loginBtn").disabled=true;say("loginMsg","Signing in...");
