@@ -169,7 +169,10 @@ function precheckBlock(t){
  const pdfStatus=att.admin_verified===true&&exactMatch
   ? '<div class="status" style="border:2px solid #16834a;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">✓ PDF VERIFICATION SUCCESSFUL</b><p>This exact PDF URL has been saved and marked Admin verified for this job.</p><p>Next: compare the notice details below. PDF verification does not approve or publish the job.</p></div>'
   : '<div class="error" style="border:2px solid #b45309;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">! PDF NOT VERIFIED YET</b><p>Verify the official PDF before saving Human Verification.</p></div>';
- const humanAction=`<div class="review-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #64748b;border-radius:8px">
+ const humanVerified=t.verification_status==="verified";
+ const humanAction=humanVerified
+  ? `<div class="status" style="border:2px solid #16834a;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">✓ HUMAN VERIFICATION SUCCESSFUL</b><p>Admin human verification has already been saved for this task. The confirmation checkbox and Save Human Verification button are hidden to prevent repeated submission.</p></div>`
+  : `<div class="review-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #64748b;border-radius:8px">
   <label class="check" style="margin:0;flex:1 1 240px">
    <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
    <span>I personally compared these details with the original official PDF.</span>
