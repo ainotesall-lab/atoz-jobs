@@ -40,6 +40,22 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 @media(max-width:650px){.triageGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.reportLists{grid-template-columns:1fr}}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:10px 5px}.stat b{font-size:21px}.panel iframe{height:75vh;min-height:620px}}
+
+/* Simple Admin view: keep daily actions visible and tuck diagnostics away */
+.stats .stat:nth-child(n+6){display:none}
+#toolTabs{display:none}
+#toolPanes .toolPane:not(.active){display:none}
+#toolPanes .toolPane .report{display:none}
+#toolPanes .toolPane .report[data-simple-show="true"]{display:block}
+#workspace.show-advanced #toolTabs{display:flex}
+#workspace.show-advanced #toolPanes .toolPane .report{display:block}
+#workspace.show-advanced #toolPanes .toolPane.active{display:block}
+#workspace.show-advanced #toolPanes .toolPane:not(.active){display:none}
+#workspace:not(.show-advanced) .toolTabHint{display:none}
+#workspace:not(.show-advanced) [data-tab="control"]{display:none}
+.simple-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.simple-actions button{min-width:145px}
+
 </style>
 </head>
 <body>
@@ -79,7 +95,7 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 </div>
 <p class="muted">Automated PDF pre-checks are advisory only. High Confidence does not mean Admin Verified. Every PDF still requires Admin verification.</p>
 <p id="summaryMsg" class="muted"></p>
-<p class="muted toolTabHint">Choose a workspace tab below. Only the selected group is displayed, so you do not need to scroll through every AI tool.</p><nav id="toolTabs" class="toolTabs" aria-label="Daily workflow tools"><button type="button" class="toolTab active" data-tool-tab="recruitment">Recruitment & PDFs</button><button type="button" class="toolTab" data-tool-tab="quality">AI Data Quality</button><button type="button" class="toolTab" data-tool-tab="sources">Sources & Network</button><button type="button" class="toolTab" data-tool-tab="operations">Daily Operations</button><button type="button" class="toolTab" data-tool-tab="other">Other Tools</button></nav><div id="toolPanes"><section class="toolPane active" data-tool-pane="recruitment"></section><section class="toolPane" data-tool-pane="quality"></section><section class="toolPane" data-tool-pane="sources"></section><section class="toolPane" data-tool-pane="operations"></section><section class="toolPane" data-tool-pane="other"></section></div>
+<div class="simple-actions"><button id="toggleAdvanced" type="button" class="secondary">Show Advanced Tools</button><button type="button" class="secondary" id="openControlRoom">Advanced AI Control Room</button></div><p class="muted toolTabHint">Advanced tools are hidden from the normal daily workflow.</p><nav id="toolTabs" class="toolTabs" aria-label="Daily workflow tools"><button type="button" class="toolTab active" data-tool-tab="recruitment">Recruitment & PDFs</button><button type="button" class="toolTab" data-tool-tab="quality">AI Data Quality</button><button type="button" class="toolTab" data-tool-tab="sources">Sources & Network</button><button type="button" class="toolTab" data-tool-tab="operations">Daily Operations</button><button type="button" class="toolTab" data-tool-tab="other">Other Tools</button></nav><div id="toolPanes"><section class="toolPane active" data-tool-pane="recruitment"></section><section class="toolPane" data-tool-pane="quality"></section><section class="toolPane" data-tool-pane="sources"></section><section class="toolPane" data-tool-pane="operations"></section><section class="toolPane" data-tool-pane="other"></section></div>
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Admin Action Priority Queue</h3><button id="refreshPriority" class="secondary reportAction">Refresh Priority Queue</button></div><p class="muted">Surfaces tasks that need a concrete Admin action first. Priority is based on exact PDF URL matching, verification state, OCR text, and deadline. This is a read-only queue: it never verifies, approves, rejects, creates drafts, or publishes.</p><div id="priorityStats" class="triageGrid"><p class="muted">Loading priority queue...</p></div><div class="reportLists"><div class="reportList"><h4>Current Notices — Verify PDF First</h4><div id="priorityVerify" class="muted">Loading...</div></div><div class="reportList"><h4>OCR Text — Needs Admin Validation</h4><div id="priorityOcr" class="muted">Loading...</div></div></div><div class="reportList" style="margin-top:12px"><h4>Tasks Missing PDF Links</h4><div id="priorityMissing" class="muted">Loading...</div></div></div>
 
 <div class="report"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>Missing PDF Recovery AI</h3><button id="runMissingPdfRecovery" class="secondary reportAction" type="button">Scan Official Pages</button></div><p class="muted">Scans up to 8 newest pending tasks without a PDF link. It only checks active, monitored official sources and suggests same-domain PDF links with matching notice signals. Suggestions are saved for review only: notification URLs are not attached, PDFs are not verified, and no task is approved or published.</p><p id="missingPdfRecoveryStatus" class="muted" aria-live="polite">Run a scan to inspect possible official PDF links.</p><div id="missingPdfRecoveryResults"></div></div>
@@ -106,9 +122,9 @@ button:disabled{opacity:.55;cursor:wait}.secondary{background:#eaf0f8;color:var(
 </div>
 
 <nav class="tabs" aria-label="Admin workspace sections">
-<button class="tab active" data-tab="overview">Daily Checklist</button>
-<button class="tab" data-tab="jobs">Job Management</button>
-<button class="tab" data-tab="review">AI Human Review</button>
+<button class="tab active" data-tab="overview">Today</button>
+<button class="tab" data-tab="review">Review & Verify</button>
+<button class="tab" data-tab="jobs">Manage Jobs</button>
 <button class="tab" data-tab="control">AI Control Room</button>
 </nav>
 
@@ -156,16 +172,11 @@ const $=id=>document.getElementById(id),cfg=window.APP_CONFIG||{};
 let db=null,loading=false,sourceCandidatePage=0;
 const sourceCandidatePageSize=50;
 const tasks=[
-"Check the latest automation and pipeline status.",
-"Review new AI-discovered recruitment tasks.",
-"Open the official recruitment source and original notification PDF.",
-"Verify post names, vacancies, qualification, age, fees and dates.",
-"Confirm that the Apply URL and Notification PDF link work.",
-"Run PDF Reader or scanned PDF OCR when the PDF is eligible.",
-"Complete human verification only after checking the original PDF.",
-"Review each created Draft and correct all job details.",
-"Publish only after final manual checks; confirm it appears on the public site.",
-"Check expired jobs, duplicates, rejected tasks and failed PDF items."
+"Review new pending job notifications.",
+"Open the official notice and verify the PDF and important details.",
+"Approve only verified notices to create Drafts.",
+"Check and correct Draft details and application links.",
+"Publish only after your final manual approval."
 ];
 const today=new Date().toLocaleDateString("en-CA"),storeKey="atoz_admin_daily_v3_"+today;
 function say(id,message,bad){$(id).textContent=message;$(id).style.color=bad?"#b83d4c":"";}
@@ -865,8 +876,10 @@ function initToolTabs(){
  };
  host.querySelectorAll(":scope > .report").forEach(card=>{
   const heading=card.querySelector("h3");
-  const group=classify(heading?.textContent||"");
+  const title=heading?.textContent||"";
+  const group=classify(title);
   panes[group].append(card);
+  if(/Missing PDF Recovery AI|Official Notice Status Checker AI|Discovered PDF Review Queue|Recruitment Alert Intelligence/i.test(title))card.dataset.simpleShow="true";
  });
  const activate=name=>{
   document.querySelectorAll("[data-tool-tab]").forEach(b=>b.classList.toggle("active",b.dataset.toolTab===name));
@@ -895,7 +908,12 @@ if(error)throw error;await showWorkspace();
 }catch(err){say("loginMsg",err.message,true);}
 finally{$("loginBtn").disabled=false;}
 });
-$("refresh").addEventListener("click",()=>{refreshOverview();loadSourceCandidates();});
+$("refresh").addEventListener("click",()=>{refreshOverview();loadAdminPriorityQueue();});
+$("toggleAdvanced").addEventListener("click",()=>{
+ const open=$("workspace").classList.toggle("show-advanced");
+ $("toggleAdvanced").textContent=open?"Hide Advanced Tools":"Show Advanced Tools";
+});
+$("openControlRoom").addEventListener("click",()=>openTab("control"));
 $("refreshSources").addEventListener("click",loadSourceCandidates);
 $("refreshPriority").addEventListener("click",loadAdminPriorityQueue);
 $("runMissingPdfRecovery").addEventListener("click",runMissingPdfRecovery);
