@@ -387,6 +387,9 @@ t.status==="needs_approval" && !isReviewReady(t)
 
 let html="";
 
+html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
+html+=verified.length?verified.map(reviewCard).join(""):'<div class="card">No verified tasks waiting for Draft creation.</div>';
+
 html+=`<h2 class="section-title">Pending Human Review (${pending.length})</h2>`;
 html+=pending.length?pending.map(reviewCard).join(""):'<div class="card">No pending OCR tasks.</div>';
 
@@ -402,9 +405,6 @@ ${t.extracted_data?.pdf_reader?.status==="completed"&&!isReviewReady(t)?'<p clas
 ${precheckBlock(t)}
 <p class="msg" data-message aria-live="polite"></p>
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
-
-html+=`<h2 class="section-title">Verified — Ready for Draft (${verified.length})</h2>`;
-html+=verified.length?verified.map(reviewCard).join(""):'<div class="card">No verified tasks waiting for Draft creation.</div>';
 
 html+=`<h2 class="section-title">Previously Processed — Read Only (${processed.length})</h2>`;
 html+=processed.length?processed.map(processedCard).join(""):'<div class="card">No previously processed OCR tasks.</div>';
