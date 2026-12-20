@@ -202,7 +202,14 @@ ${att.admin_verified===true&&exactMatch
  : '<div class="error" style="border:2px solid #b45309;padding:12px;border-radius:10px;margin:12px 0"><b style="font-size:1.05em">! PDF NOT VERIFIED YET</b><p>Do not continue to approval until the button reports success and this card changes to the green success message.</p></div>'
    + `<label>Official PDF URL — verify it here</label>
  <input type="url" data-pdf-url value="${esc(t.notification_url||att.url||t.extracted_data?.pdf_discovery_candidate?.pdf_url||"")}" placeholder="https://official.gov.in/notice.pdf">
- <button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>`}
+ <button type="button" class="green" data-action="save-pdf">Verify PDF for This Job</button>
+  <div class="review-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #64748b;border-radius:8px">
+   <label class="check" style="margin:0;flex:1 1 240px">
+    <input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
+    <span>I personally compared these details with the original official PDF.</span>
+   </label>
+   <button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
+  </div>`}
 ${p.retry_after?'<p class="status">A retry is scheduled. This status does not indicate fraud.</p>':""}
 ${finalUrl?`<p class="muted">Final checked URL: <a href="${esc(finalUrl)}" target="_blank" rel="noopener">Open final PDF URL</a></p>`:""}
 ${warnings.length?`<p class="status">Warnings</p><ul class="muted">${warnings.map(x=>'<li>'+esc(x)+'</li>').join("")}</ul>`:""}
@@ -314,11 +321,6 @@ ${verified?`
 <button class="green" data-action="approve">Approve to Draft</button>
 <button class="red" data-action="reject">Reject Task</button>
 `:` 
-<label class="check">
-<input data-field="confirmed" type="checkbox" ${ready?"":"disabled"}>
-<span>I personally compared these details with the original official PDF.</span>
-</label>
-<button class="green" data-action="verify" ${ready?"":"disabled"}>Save Human Verification</button>
 <button class="red" data-action="reject">Reject Task</button>
 `}
 
