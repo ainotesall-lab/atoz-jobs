@@ -309,7 +309,7 @@ if(!j.last_date)return null;
 const d=new Date(String(j.last_date).slice(0,10)+"T00:00:00");
 return Number.isNaN(d.getTime())?null:Math.round((d-today)/86400000);
 };
-const missing=j=>!j.department||!j.qualification||!j.last_date||!j.apply_url||(!j.notification_url&&!j.official_website);
+const missing=j=>{const core=!j.department||!j.last_date||!j.apply_url||(!j.notification_url&&!j.official_website);if(j.job_type!=="latest_jobs")return core;return core||!j.qualification||j.vacancies===null||j.vacancies===undefined||!j.salary||!j.age_limit||!j.short_description||!j.description;};
 const found=rows.filter(j=>{
 const textMatch=[j.title,j.department,j.job_location,j.category,j.job_type,j.status,j.qualification].join(" ").toLowerCase().includes(q);
 const delta=daysUntil(j);
@@ -435,11 +435,10 @@ const apply=val("applyUrl");
 const pdf=val("notificationUrl");
 const requestedStatus=val("status");
 if(requestedStatus==="published"){
- if(!val("officialWebsite")&&!pdf){
-  msg("formMsg","Publishing blocked: add an official website or official notification PDF link first.",true);
-  return;
- }
- const confirmation=confirm("Publish this update now?\n\n"+title+"\nSection: "+val("jobType")+"\n\nConfirm that the details and official links were checked. Only continue if this update is ready for the public website.");
+ const required=[["Department",val("department")],["Qualification",val("qualification")],["Vacancies",val("vacancies")],["Last date",val("lastDate")],["Salary",val("salary")],["Age limit",val("ageLimit")],["Short description",val("shortDescription")],["Full description",val("description")],["Apply URL",apply],["Official PDF or website",pdf||val("officialWebsite")]];
+ const missing=val("jobType")==="latest_jobs"?required.filter(x=>!String(x[1]||"").trim()).map(x=>x[0]):required.filter(x=>["Apply URL","Official PDF or website"].includes(x[0])&&!String(x[1]||"").trim()).map(x=>x[0]);
+ if(missing.length){msg("formMsg","Publishing blocked. Complete these fields first: "+missing.join(", ")+". Save as Draft if you need more time.",true);return;}
+ const confirmation=confirm("Publish this update now?\n\n"+title+"\nSection: "+val("jobType")+"\n\nConfirm that you checked the official source and all details. Only continue if this update is ready for the public website.");
  if(!confirmation)return;
 }
 
@@ -593,10 +592,9 @@ await load();
 async function changeStatus(j){
 const status=j.status==="published"?"draft":"published";
 if(status==="published"){
- if(!j.official_website&&!j.notification_url){
-  alert("Publishing blocked: this update needs an official website or official notification PDF link.");
-  return;
- }
+ const required=[["Department",j.department],["Qualification",j.qualification],["Vacancies",j.vacancies],["Last date",j.last_date],["Salary",j.salary],["Age limit",j.age_limit],["Short description",j.short_description],["Full description",j.description],["Apply URL",j.apply_url],["Official PDF or website",j.notification_url||j.official_website]];
+ const missing=(j.job_type==="latest_jobs"?required:required.filter(x=>["Apply URL","Official PDF or website"].includes(x[0]))).filter(x=>x[1]===null||x[1]===undefined||String(x[1]).trim()==="").map(x=>x[0]);
+ if(missing.length){alert("Publishing blocked. Complete these fields first: "+missing.join(", ")+". The update remains a Draft.");return;}
  if(!confirm("Publish this update now?\n\n"+j.title+"\nSection: "+(j.job_type||"latest_jobs")+"\n\nConfirm that you checked the official source and all details."))return;
 }else if(!confirm("Move this published update back to Draft?\n\n"+j.title))return;
 const {data,error}=await db.from("jobs").update({status}).eq("id",j.id).select("id").maybeSingle();
