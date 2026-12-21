@@ -95,6 +95,25 @@ textarea{min-height:100px}
 <div class="stat"><b id="drafts">0</b>Drafts</div>
 </div>
 
+<section class="card" id="socialSettingsCard">
+<h2>🌐 Website Settings — Social Media Links</h2>
+<p class="muted">Update the public WhatsApp and Instagram links. Existing links remain active until you save new ones.</p>
+<form id="socialSettingsForm">
+<div class="grid">
+<div>
+<label for="socialWhatsApp">WhatsApp Channel / Group URL</label>
+<input id="socialWhatsApp" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/..." required>
+</div>
+<div>
+<label for="socialInstagram">Instagram Profile URL</label>
+<input id="socialInstagram" type="url" inputmode="url" placeholder="https://www.instagram.com/..." required>
+</div>
+</div>
+<button class="btn primary" id="saveSocialSettings" type="submit">Save Social Links</button>
+<span id="socialSettingsMsg" class="msg" role="status"></span>
+</form>
+</section>
+
 <section class="card" id="jobFormCard">
 <h2 id="formTitle">➕ Add New Update</h2>
 
@@ -283,6 +302,37 @@ $("formTitle").textContent="➕ Add New Update";
 $("pdf").value="";
 msg("formMsg","");
 msg("pdfMsg","");
+}
+
+async function loadSocialSettings(){
+const wa=$("socialWhatsApp"),ig=$("socialInstagram");
+wa.value=cfg.WHATSAPP_URL||"";
+ig.value=cfg.INSTAGRAM_URL||"";
+const {data,error}=await db.from("ai_settings").select("setting_value").eq("setting_key","social_links").maybeSingle();
+if(error){msg("socialSettingsMsg","Could not load saved social links: "+error.message,true);return;}
+const v=data?.setting_value||{};
+if(typeof v.whatsapp_url==="string")wa.value=v.whatsapp_url;
+if(typeof v.instagram_url==="string")ig.value=v.instagram_url;
+}
+async function saveSocialSettings(e){
+e.preventDefault();
+const whatsapp=val("socialWhatsApp"),instagram=val("socialInstagram");
+if(!validUrl(whatsapp)||!validUrl(instagram)||!/^https:\/\/(?:www\.)?instagram\.com\//i.test(instagram)||!/^https:\/\/(?:chat\.whatsapp\.com|whatsapp\.com)\//i.test(whatsapp)){
+msg("socialSettingsMsg","Enter a valid WhatsApp invite/channel URL and Instagram profile URL.",true);return;
+}
+const button=$("saveSocialSettings");button.disabled=true;
+msg("socialSettingsMsg","Saving...");
+try{
+const {error}=await db.from("ai_settings").upsert({
+setting_key:"social_links",
+setting_value:{whatsapp_url:whatsapp,instagram_url:instagram},
+updated_at:new Date().toISOString()
+},{onConflict:"setting_key"});
+if(error)throw error;
+cfg.WHATSAPP_URL=whatsapp;cfg.INSTAGRAM_URL=instagram;
+msg("socialSettingsMsg","Social links saved successfully. The public website will use the new links.");
+}catch(err){msg("socialSettingsMsg","Save failed: "+err.message,true);}
+finally{button.disabled=false;}
 }
 
 function stats(){
@@ -972,6 +1022,7 @@ $("loginBox").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 $("adminScrollNav").classList.remove("hidden");
 $("logoutTop").classList.remove("hidden");
+await loadSocialSettings();
 await load();
 const initialSearch=new URLSearchParams(location.search).get("search");
 if(initialSearch){$("adminSearch").value=initialSearch;render();$("list").scrollIntoView({behavior:"smooth",block:"start"});}
@@ -1015,6 +1066,7 @@ eligibility:"Typing skill required"
 
 $("scrollPageTop").onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
 $("scrollPageBottom").onclick=()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
+$("socialSettingsForm").onsubmit=saveSocialSettings;
 $("jobForm").onsubmit=save;
 $("uploadBtn").onclick=upload;
 $("pdf").addEventListener("change",e=>autoFillFromPdf(e.target.files[0]));
