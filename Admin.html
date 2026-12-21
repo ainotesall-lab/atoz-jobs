@@ -543,15 +543,15 @@ $("saveBtn").disabled=false;
 }
 
 function cleanPdfText(s){
-return String(s||"").replace(/[\\u00a0\\t]+/g," ").replace(/ +/g," ").replace(/\\r/g,"\\n").replace(/\\n{2,}/g,"\\n").trim();
+return String(s||"").replace(/[\u00a0\t]+/g," ").replace(/ +/g," ").replace(/\r/g,"\n").replace(/\n{2,}/g,"\n").trim();
 }
 
 function extractPdfFields(text){
-const lines=text.split("\\n").map(x=>x.trim()).filter(Boolean);
-const full=text.replace(/\\s+/g," ");
+const lines=text.split("\n").map(x=>x.trim()).filter(Boolean);
+const full=text.replace(/\s+/g," ");
 const pick=(re)=>{const m=full.match(re);return m?m[0].trim():"";};
 const data={};
-const recruitment=/recruitment|vacanc(?:y|ies)|appointment|engagement|walk.?in interview|apply online|application form|advertisement no|advt\\.? no/i.test(full);
+const recruitment=/recruitment|vacanc(?:y|ies)|appointment|engagement|walk.?in interview|apply online|application form|advertisement no|advt\.? no/i.test(full);
 const result=/result|merit list|selection list|provisionally selected|shortlisted candidates/i.test(full);
 const admit=/admit card|hall ticket|call letter|e-admission certificate/i.test(full);
 const answer=/answer key|response sheet/i.test(full);
@@ -564,26 +564,26 @@ else if(syllabus)data.jobType="syllabus";
 else if(admission&&!recruitment)data.jobType="admissions";
 else if(recruitment)data.jobType="latest_jobs";
 
-const age=pick(/(?:age limit|age criteria|upper age limit|lower age limit)[^.;]{0,100}/i)||pick(/\\b\\d{1,2}\\s*(?:-|to|–)\\s*\\d{1,2}\\s*years?\\b/i)||pick(/maximum age[^.;]{0,50}/i);
+const age=pick(/(?:age limit|age criteria|upper age limit|lower age limit)[^.;]{0,100}/i)||pick(/\b\d{1,2}\s*(?:-|to|–)\s*\d{1,2}\s*years?\b/i)||pick(/maximum age[^.;]{0,50}/i);
 if(age)data.ageLimit=age.slice(0,160);
 
 const locationLine=lines.find(x=>/(?:place|location) of posting|posting at|job location|headquarters|anywhere in india|all india|work location/i.test(x));
 if(locationLine)data.jobLocation=locationLine.slice(0,160);
 
-const orgLine=lines.slice(0,Math.min(35,lines.length)).find(x=>x.length>5&&x.length<150&&/(?:ministry|department|commission|railway|board|council|institute|university|authority|corporation|bank|organisation|organization|government|govt\\.? of)/i.test(x));
-if(orgLine)data.department=orgLine.replace(/^(government of india|भारत सरकार)\\s*/i,"").slice(0,150);
+const orgLine=lines.slice(0,Math.min(35,lines.length)).find(x=>x.length>5&&x.length<150&&/(?:ministry|department|commission|railway|board|council|institute|university|authority|corporation|bank|organisation|organization|government|govt\.? of)/i.test(x));
+if(orgLine)data.department=orgLine.replace(/^(government of india|भारत सरकार)\s*/i,"").slice(0,150);
 
-const vacancyMatches=[...full.matchAll(/(?:total\\s+)?vacancies?\\s*[:=-]?\\s*(\\d{1,5})/ig)].map(m=>Number(m[1])).filter(n=>n>=0);
+const vacancyMatches=[...full.matchAll(/(?:total\s+)?vacancies?\s*[:=-]?\s*(\d{1,5})/ig)].map(m=>Number(m[1])).filter(n=>n>=0);
 if(vacancyMatches.length)data.vacancies=String(Math.max(...vacancyMatches));
 
 const qualStart=full.search(/(?:educational|minimum) qualifications?|essential qualification|eligibility criteria/i);
 if(qualStart>=0)data.qualification=full.slice(qualStart,Math.min(full.length,qualStart+650)).slice(0,650);
 
-const postKeywords=/\\b(?:scientist|technician|assistant|officer|clerk|engineer|teacher|professor|constable|inspector|nurse|stenographer|driver|apprentice|analyst|manager|fellow|junior|senior|grade[- ]?\\w+|group[- ]?[abc])\\b/i;
+const postKeywords=/\b(?:scientist|technician|assistant|officer|clerk|engineer|teacher|professor|constable|inspector|nurse|stenographer|driver|apprentice|analyst|manager|fellow|junior|senior|grade[- ]?\w+|group[- ]?[abc])\b/i;
 const postLines=[];
 for(const line of lines){
 if(line.length>4&&line.length<130&&postKeywords.test(line)&&!/(?:qualification|experience|salary|pay scale|age limit|selection process|how to apply)/i.test(line)){
-const candidate=line.replace(/^\\d+[.)\\s-]+/,"").trim();
+const candidate=line.replace(/^\d+[.)\s-]+/,"").trim();
 if(candidate&&!postLines.some(x=>x.toLowerCase()===candidate.toLowerCase()))postLines.push(candidate);
 }
 if(postLines.length>=12)break;
@@ -615,7 +615,7 @@ let text="",pages=Math.min(pdf.numPages,30);
 for(let n=1;n<=pages;n++){
 const page=await pdf.getPage(n);
 const content=await page.getTextContent();
-text+="\\n"+content.items.map(x=>x.str||"").join(" ");
+text+="\n"+content.items.map(x=>x.str||"").join(" ");
 }
 text=cleanPdfText(text);
 if(text.length<80){
@@ -626,7 +626,7 @@ const found=extractPdfFields(text);
 const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"]];
 let filled=[];
 for(const [key,id] of fields){
-if(found[key]&&(!$ (id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
+if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
 }
 if(found.postDetails&&(!$("postDetails").value.trim()||confirm("PDF text suggests post-wise entries. Replace the current Post Details field with the extracted suggestions?"))){
 $("postDetails").value=JSON.stringify(found.postDetails,null,2);filled.push("postDetails");
