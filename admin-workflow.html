@@ -949,5 +949,10 @@ if(data.session){try{await showWorkspace();}catch(e){say("loginMsg",e.message,tr
 }
 })();
 </script>
+<nav class="pageScrollNav" aria-label="Page navigation"><button type="button" id="workflowPageTop" title="Go to top" aria-label="Go to top">↑</button><button type="button" id="workflowPageBottom" title="Go to bottom" aria-label="Go to bottom">↓</button></nav>
+<script>
+document.getElementById("workflowPageTop").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+document.getElementById("workflowPageBottom").addEventListener("click",()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}));
+</script>
 </body>
 </html>
