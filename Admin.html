@@ -629,6 +629,21 @@ if(stipendLine)data.salary=stipendLine.slice(0,220);
 const applyLine=lines.find(x=>/(?:apply online|online application|applications? are invited)/i.test(x));
 if(applyLine)data.howToApply=applyLine.slice(0,240);
 
+// URL fields are populated only when the PDF explicitly labels the URL's purpose.
+const labelledUrl=(labels)=>{
+ const rx=new RegExp("^(?:"+labels+")\\s*[:\\-–]?\\s*(https?:\\/\\/[^\\s<>\\]]+|www\\.[^\\s<>\\]]+)", "i");
+ const line=lines.find(x=>rx.test(x));
+ if(!line)return "";
+ const m=line.match(rx);
+ return m?m[1].replace(/[),.;]+$/,""):"";
+};
+const applyPdfUrl=labelledUrl("apply online(?: at| link| portal)?|application portal|online application link|registration portal|apply here");
+const officialSiteUrl=labelledUrl("official website|official web site|department website|official portal|website");
+const noticePdfUrl=labelledUrl("official notification pdf|notification pdf|advertisement pdf|detailed advertisement|download notification|download advertisement|notice pdf");
+if(applyPdfUrl)data.applyUrl=/^https?:/i.test(applyPdfUrl)?applyPdfUrl:"https://"+applyPdfUrl;
+if(officialSiteUrl)data.officialWebsite=/^https?:/i.test(officialSiteUrl)?officialSiteUrl:"https://"+officialSiteUrl;
+if(noticePdfUrl)data.notificationUrl=/^https?:/i.test(noticePdfUrl)?noticePdfUrl:"https://"+noticePdfUrl;
+
 
 const naval=/naval dockyard apprentices school|adv\.?\s*no:?\s*das\s*\(v\)\s*\/\s*01\s*\/\s*26|enrollment of designated trade apprentices/i.test(full);
 if(naval){
