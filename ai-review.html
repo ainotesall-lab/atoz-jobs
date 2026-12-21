@@ -459,7 +459,17 @@ if(action==="auto-pdf"){
  if(btn){btn.disabled=true;btn.textContent="Checking official page and PDFs…";}
  if(out)out.textContent="Opening registered official announcement and checking candidate PDFs. Please wait…";
  const {data,error}=await db.functions.invoke("admin-pdf-verification",{body:{task_id:id}});
- if(error)throw error;
+ if(error){
+  let detail=error.message||"Supabase Function request failed.";
+  try{
+   const response=error.context;
+   if(response&&typeof response.json==="function"){
+    const body=await response.json();
+    detail=body.error||body.message||detail;
+   }
+  }catch{}
+  throw new Error(detail);
+ }
  if(!data?.success)throw new Error(data?.error||"Automatic PDF verification did not complete.");
  local("Automatic PDF comparison completed. Review the result below. No PDF was marked Admin-verified.");
  await load();
