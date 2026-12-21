@@ -45,7 +45,7 @@ body.dark-mode .sector-bar button.active{background:#8b1018;color:#fff}
 <div class="panels">
 <section class="list-panel" id="savedJobs"><h2>★ Saved Jobs</h2><ul class="job-list" id="savedJobsList"><li class="empty">Your saved updates will appear here.</li></ul></section>
 
-<section class="list-panel" id="latestjobs"><h2>Latest Government Jobs</h2><ul class="job-list" id="list-latest_jobs"><li class="empty">Loading jobs...</li></ul><div class="sector-bar" id="sectors"><button class="active" data-sector="All">All</button><button data-sector="Railway">Railway</button><button data-sector="Banking">Banking</button><button data-sector="SSC">SSC</button><button data-sector="UPSC">UPSC</button><button data-sector="State">State Jobs</button><button data-sector="Other">Other</button></div></section>
+<section class="list-panel" id="latestjobs"><h2>Latest Government Jobs</h2><ul class="job-list" id="list-latest_jobs"><li class="empty">Loading jobs...</li></ul></section>
 <section class="list-panel" id="results"><h2>Latest Results</h2><ul class="job-list" id="list-results"><li class="empty">Loading results...</li></ul></section>
 <section class="list-panel" id="admitcards"><h2>Admit Cards</h2><ul class="job-list" id="list-admit_cards"><li class="empty">Loading admit cards...</li></ul></section>
 <section class="list-panel" id="answerkeys"><h2>Answer Keys</h2><ul class="job-list" id="list-answer_keys"><li class="empty">Loading answer keys...</li></ul></section>
@@ -74,7 +74,7 @@ function renderTicker(){const root=$('tickerTrack');root.replaceChildren();const
 function search(q){const root=$('searchList'),box=$('searchResults');root.replaceChildren();if(!q){box.classList.remove('show');return}const rows=filteredJobs().filter(j=>[j.title,j.department,j.qualification,j.category,j.description,j.job_type,j.job_location].join(' ').toLowerCase().includes(q.toLowerCase()));box.classList.add('show');if(!rows.length){root.textContent='No matching updates found.';return}rows.forEach(j=>{const a=document.createElement('a');a.href=detailUrl(j);a.textContent=(j.title||'Untitled')+' — '+(j.job_type||'latest_jobs').replaceAll('_',' ');root.append(a)})}
 $('searchForm').addEventListener('submit',e=>{e.preventDefault();search($('search').value.trim())});$('search').addEventListener('input',()=>search($('search').value.trim()));
 
-$('sectors').addEventListener('click',e=>{const b=e.target.closest('button[data-sector]');if(!b)return;sector=b.dataset.sector;pageByType.latest_jobs=1;document.querySelectorAll('#sectors button').forEach(x=>x.classList.toggle('active',x===b));renderType('latest_jobs')});
+
 const wa=cfg.WHATSAPP_URL||'#',ig=cfg.INSTAGRAM_URL||'#';['wa','topWa','footerWa'].forEach(id=>$(id).href=wa);['ig','topIg','footerIg'].forEach(id=>$(id).href=ig);$('year').textContent=new Date().getFullYear();
 async function load(){if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Supabase configuration missing. Check Config.js.</li>');return}try{const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);const {data,error}=await db.from('jobs').select('*').eq('status','published').order('created_at',{ascending:false});if(error)throw error;jobs=data||[];renderAll()}catch(e){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Unable to load updates: '+String(e.message).replace(/[<>]/g,'')+'</li>')}}load();
 })();
