@@ -9,7 +9,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1c1f27;--ink:#eef0f5;--mut:#a3a8b5;--line:#31353f;--brand:#9b1c28;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5}
 header{background:var(--brand);color:#fff;padding:14px 16px}header a{color:#ffdd57;text-decoration:none}
-main{max-width:760px;margin:auto;padding:12px}.department-brand{max-width:760px;margin:12px auto 0;padding:12px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700;text-align:center}.department-brand[hidden]{display:none}.department-brand img{width:58px;height:58px;object-fit:contain;border-radius:8px}.department-brand span{overflow-wrap:anywhere}
+main{max-width:760px;margin:auto;padding:12px}.department-brand{max-width:760px;margin:12px auto 0;padding:12px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700;text-align:center}.department-brand[hidden]{display:none}.department-brand img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}.department-brand .dept-fallback{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff0c2;color:#7a1019;border:2px solid #d7ad42;font-size:20px;font-weight:800}.department-brand span{overflow-wrap:anywhere}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 h1{font-size:1.3rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}
 dl{margin:0}dl div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}dt{flex:0 0 40%;color:var(--mut)}dd{margin:0;flex:1;font-weight:600;overflow-wrap:anywhere}
@@ -41,9 +41,16 @@ document.title=j.title+" | A to Z Job Updates";
 if(j.department){
  const brand=document.getElementById("departmentBrand"),logo=document.getElementById("departmentLogo"),name=document.getElementById("departmentName");
  name.textContent=j.department;
- if(/^https?:\/\//i.test(j.official_website||"")){
-  try{const site=new URL(j.official_website);logo.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(site.hostname)+"&sz=128";logo.alt=j.department+" logo";logo.onerror=()=>{brand.hidden=true};brand.hidden=false}catch(_){brand.hidden=true}
- }
+ const dept=String(j.department+" "+(j.title||"")).toLowerCase();
+ const known=[["railway","indianrailways.gov.in"],["rrb","indianrailways.gov.in"],["staff selection","ssc.gov.in"],["ssc","ssc.gov.in"],["upsc","upsc.gov.in"],["ibps","ibps.in"],["nta","nta.ac.in"],["naval dockyard","indiannavy.nic.in"],["indian navy","joinindiannavy.gov.in"],["drdo","drdo.gov.in"],["isro","isro.gov.in"],["barc","barc.gov.in"],["ongc","ongcindia.com"],["supreme court","sci.gov.in"],["tnpsc","tnpsc.gov.in"],["uppsc","uppsc.up.nic.in"],["odisha public service","opsc.gov.in"],["kerala public service","keralapsc.gov.in"]];
+ let domain="";
+ if(/^https?:\/\//i.test(j.official_website||"")){try{domain=new URL(j.official_website).hostname}catch(_){}}
+ if(!domain){const match=known.find(([key])=>dept.includes(key));if(match)domain=match[1]}
+ const fallback=document.createElement("div");fallback.className="dept-fallback";fallback.textContent=String(j.department).trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"G";
+ logo.alt=j.department+" official website logo";
+ logo.onerror=()=>{logo.hidden=true;if(!brand.querySelector(".dept-fallback"))brand.insertBefore(fallback,name)};
+ if(domain){logo.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=128";logo.hidden=false}else{logo.hidden=true;brand.insertBefore(fallback,name)}
+ brand.hidden=false;
 }
 main.replaceChildren();
 const box=title=>{const s=el("section");if(title)s.append(el("h2",title));main.append(s);return s};
