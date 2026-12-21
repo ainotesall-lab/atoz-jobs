@@ -848,15 +848,29 @@ if(text.length<80){
 }
 const found=extractPdfFields(text);
 const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["officialWebsite","officialWebsite"],["notificationUrl","notificationUrl"]];
-let filled=[];
+let filled=[],matched=[],kept=[];
 for(const [key,id] of fields){
-if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
+ if(found[key]){
+  matched.push(id);
+  if(!$(id).value.trim()||id==="jobType"){
+   $(id).value=found[key];filled.push(id);
+  }else{
+   kept.push(id);
+  }
+ }
 }
-if(found.postDetails&&(!$("postDetails").value.trim()||confirm("PDF text suggests post-wise entries. Replace the current Post Details field with the extracted suggestions?"))){
-$("postDetails").value=JSON.stringify(found.postDetails,null,2);filled.push("postDetails");
+if(found.postDetails){
+ matched.push("postDetails");
+ if(!$("postDetails").value.trim()||confirm("PDF text suggests post-wise entries. Replace the current Post Details field with the extracted suggestions?")){
+  $("postDetails").value=JSON.stringify(found.postDetails,null,2);filled.push("postDetails");
+ }else kept.push("postDetails");
 }
-if(found.title&&!$("title").value.trim())$("title").value=found.title;
-msg("pdfMsg",filled.length?"Extracted suggestions for: "+filled.join(", ")+". Please verify each value against the PDF; nothing has been saved yet.":"PDF text read, but reliable matching fields were not found. Please fill the form manually. Nothing has been saved.",!filled.length);
+const report=filled.length
+ ?"PDF read successfully. New suggestions filled: "+filled.join(", ")+". Existing values were not overwritten"+(kept.length?": "+kept.join(", "):"")+". Verify against the original PDF; nothing has been saved yet."
+ :matched.length
+ ?"PDF read successfully. Matching suggestions were found for: "+matched.join(", ")+", but those form fields already contain values. Existing values were kept unchanged. Clear a field only if you want to replace it with the PDF suggestion. Nothing has been saved."
+ :"PDF text was extracted, but the current pattern checks could not confidently identify form fields. No values were changed. Please share this PDF so the parser can be improved for its layout.";
+msg("pdfMsg",report,!matched.length);
 }catch(e){
 msg("pdfMsg","Could not read PDF: "+(e.message||e)+". You can still upload it and fill the form manually.",true);
 }finally{
