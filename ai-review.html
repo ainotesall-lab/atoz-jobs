@@ -159,9 +159,10 @@ function autoVerifyBlock(t){
  return `<div class="card" style="margin:10px 0;padding:12px"><b>Automatic PDF Verification</b>
  <p class="muted">NEXORA checks the official announcement page, discovers PDF links, reads the PDF and compares its title, department and advertisement number with this task. It does not mark the PDF Admin-verified or approve/publish anything.</p>
  <button type="button" class="green" data-action="auto-pdf">Find & Verify PDF Automatically</button>
+ <div data-auto-pdf-results aria-live="polite"></div>
  <p class="status" style="color:${tone};font-weight:bold">${esc(label)}</p>
  ${report?`<p class="muted">Checked: ${esc(report.checked_at||"")} · Announcement: ${report.announcement_url&&safeUrl(report.announcement_url)?`<a href="${esc(safeUrl(report.announcement_url))}" target="_blank" rel="noopener">Open page</a>`:"Unavailable"}</p>${details}`:"<p class=\"muted\">Not run yet. Select the button to start.</p>"}
- <div data-auto-pdf-results aria-live="polite"></div><p class="msg" data-auto-pdf-msg aria-live="polite"></p></div>`;
+ <p class="msg" data-auto-pdf-msg aria-live="polite"></p></div>`;
 }
 
 function ocrBlock(t){
