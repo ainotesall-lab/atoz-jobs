@@ -847,7 +847,7 @@ if(text.length<80){
  return;
 }
 const found=extractPdfFields(text);
-const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["notificationUrl","notificationUrl"]];
+const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["officialWebsite","officialWebsite"],["notificationUrl","notificationUrl"]];
 let filled=[];
 for(const [key,id] of fields){
 if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
