@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atoz-jobs-pwa-v1';
+const CACHE_NAME = 'atoz-jobs-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
