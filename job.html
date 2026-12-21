@@ -9,7 +9,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1c1f27;--ink:#eef0f5;--mut:#a3a8b5;--line:#31353f;--brand:#9b1c28;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5}
 header{background:var(--brand);color:#fff;padding:14px 16px}header a{color:#ffdd57;text-decoration:none}
-main{max-width:760px;margin:auto;padding:12px}
+main{max-width:760px;margin:auto;padding:12px}.department-brand{max-width:760px;margin:12px auto 0;padding:12px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700;text-align:center}.department-brand[hidden]{display:none}.department-brand img{width:58px;height:58px;object-fit:contain;border-radius:8px}.department-brand span{overflow-wrap:anywhere}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 h1{font-size:1.3rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}
 dl{margin:0}dl div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}dt{flex:0 0 40%;color:var(--mut)}dd{margin:0;flex:1;font-weight:600;overflow-wrap:anywhere}
@@ -20,6 +20,7 @@ p{white-space:pre-line;margin:6px 0;overflow-wrap:anywhere}.mut{color:var(--mut)
 </head>
 <body>
 <header><a href="index.html">← All updates</a></header>
+<div id="departmentBrand" class="department-brand" hidden><img id="departmentLogo" alt=""><span id="departmentName"></span></div>
 <main id="main"><section>Loading…</section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Config.js"></script>
@@ -37,6 +38,13 @@ const {data:j,error}=await db.from("jobs").select("*").eq("id",id).eq("status","
 if(error)throw error;
 if(!j)return show("This update is not available or has expired.");
 document.title=j.title+" | A to Z Job Updates";
+if(j.department){
+ const brand=document.getElementById("departmentBrand"),logo=document.getElementById("departmentLogo"),name=document.getElementById("departmentName");
+ name.textContent=j.department;
+ if(/^https?:\/\//i.test(j.official_website||"")){
+  try{const site=new URL(j.official_website);logo.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(site.hostname)+"&sz=128";logo.alt=j.department+" logo";logo.onerror=()=>{brand.hidden=true};brand.hidden=false}catch(_){brand.hidden=true}
+ }
+}
 main.replaceChildren();
 const box=title=>{const s=el("section");if(title)s.append(el("h2",title));main.append(s);return s};
 const top=box();top.append(el("h1",j.title));
