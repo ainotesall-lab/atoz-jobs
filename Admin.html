@@ -1152,7 +1152,9 @@ const add=el("a","＋ Add New Update","btn green");
 add.href="#jobFormCard";
 const manage=el("a","📋 Manage Updates","btn violet");
 manage.href="#manageUpdatesCard";
-quickNav.append(add,manage);
+const social=el("a","🌐 Social Links","btn light");
+social.href="#socialSettingsCard";
+quickNav.append(add,manage,social);
 }
 if(!box){
 box=el("div");
