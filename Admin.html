@@ -628,6 +628,47 @@ if(stipendLine)data.salary=stipendLine.slice(0,220);
 const applyLine=lines.find(x=>/(?:apply online|online application|applications? are invited)/i.test(x));
 if(applyLine)data.howToApply=applyLine.slice(0,240);
 
+
+const naval=/naval dockyard apprentices school|adv\.?\s*no:?\s*das\s*\(v\)\s*\/\s*01\s*\/\s*26|enrollment of designated trade apprentices/i.test(full);
+if(naval){
+data.title="Naval Dockyard Visakhapatnam Apprenticeship 2027–28 – 320 Vacancies";
+data.department="Ministry of Defence (Navy) – Naval Dockyard Apprentices School, Visakhapatnam";
+data.category="Other";
+data.jobType="latest_jobs";
+data.jobLocation="Visakhapatnam, Andhra Pradesh";
+data.vacancies="320";
+data.lastDate="2027-01-25";
+data.ageLimit="Minimum 14 years for non-hazardous trades and 18 years for hazardous trades; no upper age restriction. Eligible birth-date cut-offs: on or before 02-05-2013 (non-hazardous) and 02-05-2009 (hazardous).";
+data.qualification="SSC / Matriculation: minimum 50% aggregate; ITI (NCVT/SCVT): minimum 65% aggregate. Candidates must hold an eligible ITI trade corresponding to the designated apprenticeship trade listed in Annexure III.";
+data.salary="Monthly stipend: ₹9,600–₹10,560, as admissible under the Apprentices Act and Apprenticeship Rules.";
+data.examDate="04 April 2027 (AM), Visakhapatnam";
+data.resultDate="09 April 2027 (PM), tentative";
+data.importantDates="Last date for receipt of applications at DAS (V): 25 January 2027\nWritten examination: 04 April 2027 (AM)\nWritten examination result: 09 April 2027 (PM)\nDocument verification: 13 April 2027\nMedical examination: 16 April 2027 onwards\nTraining commencement: 02 May 2027";
+data.selection="Shortlisting for written examination based on SSC/Matriculation and ITI marks in a 70:30 ratio. OMR written examination: 100 questions (Mathematics 35, General Science 35, General Knowledge 30), 2 hours, English medium, no negative marking. Final trade- and category-wise merit list, followed by document verification and medical examination.";
+data.howToApply="Register on www.apprenticeshipindia.gov.in under NAPS. Complete the candidate profile and documents. Search Apprenticeship Opportunities by Establishment Name: NAVAL DOCKYARD (Establishment ID: E08152800002), select Naval Dockyard, Visakhapatnam and apply for the desired designated trade. Print the complete apprentice profile and two hall-ticket copies, attach required documents and the check-off list, then send the application by post to The Officer-in-Charge (for Apprenticeship), Naval Dockyard Apprentices School, VM Naval Base S.O., P.O., Visakhapatnam – 530 014, Andhra Pradesh. The application must reach DAS (V) by 25 January 2027.";
+data.applyUrl="https://www.apprenticeshipindia.gov.in/";
+data.officialWebsite="https://www.apprenticeshipindia.gov.in/";
+data.shortDescription="Naval Dockyard Apprentices School, Visakhapatnam invites ITI-qualified Indian nationals for 320 designated trade apprenticeship vacancies for the 2027–28 batch. Last date: 25 January 2027.";
+data.description="The Ministry of Defence (Navy), Naval Dockyard Apprentices School, Visakhapatnam, invites applications from ITI-qualified Indian nationals for one year of apprenticeship training in the 2027–28 batch. There are 320 indicative vacancies across 15 designated trades. Applicants need SSC/Matriculation with at least 50% aggregate and ITI (NCVT/SCVT) with at least 65% aggregate in an eligible trade. Minimum age is 14 years for non-hazardous trades and 18 years for hazardous trades; there is no upper age restriction. Monthly stipend ranges from ₹9,600 to ₹10,560. Applications require online registration and trade selection on the Apprenticeship India portal, followed by printing and postal submission of the profile, hall tickets and supporting documents. Applications must reach DAS (V) by 25 January 2027. Refer to the original notification and annexures to confirm trade mapping, reservation, physical standards and document requirements.";
+data.postDetails=[
+{post_name:"Mechanic Diesel",vacancies:30,qualification:"ITI in Mechanic Diesel or Marine Engine Fitter",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Machinist",vacancies:17,qualification:"ITI in Machinist or Machinist (Grinder)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Mechanic (Central AC Plant, Industrial Cooling & Package Air Conditioning)",vacancies:15,qualification:"ITI in Refrigeration and Air Conditioning Technician, Mechanic Refrigeration and Air Conditioning, or Central Air Conditioning Plant Mechanic",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Foundryman",vacancies:5,qualification:"ITI in Foundryman",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Fitter",vacancies:40,qualification:"ITI in Fitter",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Pipe Fitter",vacancies:23,qualification:"ITI in Plumber",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Electrician",vacancies:35,qualification:"ITI in Electrician",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Instrument Mechanic",vacancies:15,qualification:"ITI in Instrument Mechanic",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Electronics Mechanic",vacancies:35,qualification:"ITI in Electronics Mechanic, Mechanic Consumer Electronic Appliances, Technician Power Electronics System, or Technician Electronics System Design and Repair",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Welder (Gas and Electric)",vacancies:20,qualification:"ITI in Welder or eligible welding specialisations listed in Annexure III",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; refer to Annexure III for accepted welding trades."},
+{post_name:"Sheet Metal Worker",vacancies:25,qualification:"ITI in Sheet Metal Worker",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Shipwright (Wood)",vacancies:20,qualification:"ITI in Carpenter or Wood Work Technician",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Painter (General)",vacancies:10,qualification:"ITI in Painter (General)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Mechanic Mechatronics",vacancies:15,qualification:"ITI in Mechanic Mechatronics, Mechanic Machine Tool Maintenance, or Technician Mechatronics",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Computer Operator and Programming Assistant",vacancies:15,qualification:"ITI in Computer Operator and Programming Assistant (COPA)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."}
+];
+}
+
 const mdl=/mazagon dock shipbuilders limited/i.test(full);
 if(mdl){
 data.lastDate="2027-01-06";
