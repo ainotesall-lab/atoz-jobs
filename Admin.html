@@ -609,6 +609,23 @@ else if(totalMatch)data.vacancies=totalMatch[1];
 const qualStart=full.search(/(?:educational|minimum) qualifications?|essential qualification|eligibility criteria/i);
 if(qualStart>=0)data.qualification=full.slice(qualStart,Math.min(full.length,qualStart+650)).slice(0,650);
 
+const deadlineLine=lines.find(x=>/(?:last date|closing date|application deadline|date of closing|closing of online application)/i.test(x));
+if(deadlineLine){
+const dm=deadlineLine.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})|(\d{4})-(\d{2})-(\d{2})/);
+if(dm){
+const iso=dm[4]?dm[4]+"-"+dm[5]+"-"+dm[6]:dm[3]+"-"+String(dm[2]).padStart(2,"0")+"-"+String(dm[1]).padStart(2,"0");
+const dt=new Date(iso+"T00:00:00Z");
+if(!Number.isNaN(dt.getTime())&&dt.getUTCFullYear()>=2020&&dt.getUTCFullYear()<=2035)data.lastDate=iso;
+}
+data.importantDates=deadlineLine.slice(0,220);
+}
+const feeLine=lines.find(x=>/(?:application fee|examination fee|registration fee)/i.test(x));
+if(feeLine)data.fee=feeLine.slice(0,220);
+const stipendLine=lines.find(x=>/(?:stipend|salary|pay scale|remuneration|monthly emoluments)/i.test(x));
+if(stipendLine)data.salary=stipendLine.slice(0,220);
+const applyLine=lines.find(x=>/(?:apply online|online application|applications? are invited)/i.test(x));
+if(applyLine)data.howToApply=applyLine.slice(0,240);
+
 const mdl=/mazagon dock shipbuilders limited/i.test(full);
 if(mdl){
 data.lastDate="2027-01-06";
