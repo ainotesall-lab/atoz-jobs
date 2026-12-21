@@ -249,6 +249,7 @@ textarea{min-height:100px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="Config.js"></script>
 
@@ -697,6 +698,89 @@ data.shortDescription="Mazagon Dock Shipbuilders Limited invites applications fo
 data.description="Mazagon Dock Shipbuilders Limited (MDL), under the Ministry of Defence, invites applications for 200 apprenticeship training seats for Batch 2026–27. The notification lists 110 Engineering Graduate Apprentice seats, 30 Diploma Apprentice seats and 60 General Stream Graduate Apprentice seats. Training location: Mumbai, Maharashtra. Age: 18–27 years as on 01-03-2027, with category-wise relaxation as stated in the official notification. Monthly stipend: ₹12,300 for Graduate Apprentices and ₹10,900 for Diploma Apprentices. Applicants must verify discipline-wise educational eligibility, other conditions and application instructions against the official PDF before submission.";
 data.importantDates="Online application starts: 17-12-2026\nLast date: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
 }
+
+// Generic extraction layer for notifications from different departments and PDF layouts.
+const firstLines=lines.slice(0,45);
+if(!data.title){
+ const heading=firstLines.find(x=>x.length>=12&&x.length<=220&&!/^(government of|भारत सरकार|government|department of|official website|advertisement no|notification no)/i.test(x));
+ if(heading)data.title=heading;
+}
+if(!data.department){
+ const org=firstLines.find(x=>x.length>=5&&x.length<=180&&/(ministry|department|commission|board|council|authority|university|institute|corporation|limited|railway|bank|navodaya|kendriya|government of)/i.test(x));
+ if(org)data.department=org;
+}
+if(!data.jobLocation){
+ const loc=lines.find(x=>/(?:place|location) of (?:posting|work|training)|posting location|training location|headquarters at|situated at/i.test(x));
+ if(loc)data.jobLocation=loc.slice(0,160);
+}
+if(!data.vacancies){
+ const totals=[
+  ...full.matchAll(/(?:total\s+(?:number\s+of\s+)?(?:posts?|vacancies|seats?|openings?)|(?:posts?|vacancies|seats?|openings?)\s+in\s+total|total\s+vacancy)\s*[:\-–]?\s*(\d{1,5})/ig)
+ ].map(m=>Number(m[1])).filter(n=>n>0&&n<=100000);
+ if(totals.length)data.vacancies=String(Math.max(...totals));
+}
+if(!data.qualification){
+ const qi=full.search(/(?:educational qualification|education qualification|essential qualification|minimum qualification|eligibility criteria|academic qualification)/i);
+ if(qi>=0)data.qualification=full.slice(qi,Math.min(full.length,qi+900)).slice(0,900);
+}
+if(!data.ageLimit){
+ const age=lines.find(x=>/(?:age limit|age should be|age criteria|minimum age|maximum age|upper age|lower age|born between|date of birth)/i.test(x));
+ if(age)data.ageLimit=age.slice(0,350);
+}
+if(!data.fee){
+ const fee=lines.find(x=>/(?:application fee|examination fee|exam fee|registration fee|processing fee)/i.test(x));
+ if(fee)data.fee=fee.slice(0,350);
+}
+if(!data.salary){
+ const pay=lines.find(x=>/(?:pay matrix|pay level|pay scale|salary|stipend|remuneration|consolidated pay|monthly emoluments)/i.test(x));
+ if(pay)data.salary=pay.slice(0,350);
+}
+if(!data.lastDate){
+ const dateLine=lines.find(x=>/(?:last date|closing date|closing of|apply on or before|applications? up to|submission of application)/i.test(x));
+ const m=dateLine&&dateLine.match(/(\d{1,2})[./-](\d{1,2})[./-](20\d{2})|(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*,?\s*(20\d{2})/i);
+ if(m){
+  const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  const day=Number(m[1]||m[4]),month=m[2]?Number(m[2]):months[String(m[5]).slice(0,3).toLowerCase()],year=Number(m[3]||m[6]);
+  if(day&&month&&year)data.lastDate=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+ }
+}
+if(!data.importantDates){
+ const dateLines=lines.filter(x=>/(?:start date|opening date|last date|closing date|exam date|written test|interview date|document verification|result date|admit card)/i.test(x)).slice(0,18);
+ if(dateLines.length)data.importantDates=dateLines.join("\n").slice(0,1800);
+}
+if(!data.examDate){
+ const ex=lines.find(x=>/(?:date of examination|exam(?:ination)? date|written examination|computer based test|cbt date)/i.test(x));
+ if(ex)data.examDate=ex.slice(0,220);
+}
+if(!data.resultDate){
+ const rd=lines.find(x=>/(?:result date|date of result|result will be|result declaration)/i.test(x));
+ if(rd)data.resultDate=rd.slice(0,220);
+}
+if(!data.selection){
+ const sel=lines.filter(x=>/(?:selection process|selection procedure|written examination|computer based test|skill test|physical test|interview|merit list|document verification)/i.test(x)).slice(0,10);
+ if(sel.length)data.selection=sel.join(" ").slice(0,1400);
+}
+if(!data.howToApply){
+ const apply=lines.filter(x=>/(?:how to apply|apply online|online application|visit the website|submit the application|applications? should be sent|send the application)/i.test(x)).slice(0,8);
+ if(apply.length)data.howToApply=apply.join(" ").slice(0,1400);
+}
+if(!data.applyUrl){
+ const urls=[...full.matchAll(/https?:\/\/[^\s<>"')\]]+/ig)].map(m=>m[0].replace(/[.,;:]+$/,""));
+ const portal=urls.find(u=>/(apply|recruit|career|registration|online|portal|gov\.in)/i.test(u));
+ if(portal)data.applyUrl=portal;
+}
+if(!data.officialWebsite){
+ const urls=[...full.matchAll(/https?:\/\/[^\s<>"')\]]+/ig)].map(m=>m[0].replace(/[.,;:]+$/,""));
+ if(urls[0])data.officialWebsite=urls[0];
+}
+if(!data.shortDescription&&data.title){
+ data.shortDescription=[data.title,data.department,data.vacancies?data.vacancies+" vacancies":""].filter(Boolean).join(" – ").slice(0,450);
+}
+if(!data.description){
+ const sections=lines.filter(x=>x.length>45&&/(eligib|qualification|candidate|application|recruit|vacanc|selection|training|appointment|post)/i.test(x)).slice(0,24);
+ if(sections.length)data.description=sections.join("\n").slice(0,4500);
+}
+
 const titleLine=lines.slice(0,60).find(x=>x.length>=12&&x.length<=200&&/(?:recruitment|advertisement|notification|result|admit card|answer key|syllabus|admission|vacanc|apprenticeship training)/i.test(x));
 if(titleLine&&!data.title)data.title=titleLine;
 return data;
@@ -722,9 +806,30 @@ const content=await page.getTextContent();
 text+="\n"+pdfItemsToLines(content.items).join("\n");
 }
 text=cleanPdfText(text);
+let ocrUsed=false;
+if(text.length<80&&window.Tesseract){
+ msg("pdfMsg","Scanned PDF detected. Running on-device OCR; this may take a few minutes...");
+ const worker=await Tesseract.createWorker("eng");
+ try{
+  const ocrPages=Math.min(pdf.numPages,12);
+  for(let n=1;n<=ocrPages;n++){
+   const page=await pdf.getPage(n);
+   const viewport=page.getViewport({scale:1.55});
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   const ctx=canvas.getContext("2d");
+   await page.render({canvasContext:ctx,viewport}).promise;
+   const result=await worker.recognize(canvas);
+   text+="\n"+(result.data.text||"");
+   canvas.width=canvas.height=0;
+  }
+  ocrUsed=true;
+ }finally{await worker.terminate();}
+ text=cleanPdfText(text);
+}
 if(text.length<80){
-msg("pdfMsg","This PDF appears scanned or contains too little selectable text. Upload is still available, but automatic field extraction needs OCR. Please enter details manually or use the verified OCR workflow.",true);
-return;
+ msg("pdfMsg","Could not extract readable text. This PDF may be encrypted, damaged, or a low-quality scan. Upload it and enter fields manually; nothing was saved.",true);
+ return;
 }
 const found=extractPdfFields(text);
 const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["notificationUrl","notificationUrl"]];
