@@ -611,6 +611,12 @@ if(qualStart>=0)data.qualification=full.slice(qualStart,Math.min(full.length,qua
 
 const mdl=/mazagon dock shipbuilders limited/i.test(full);
 if(mdl){
+data.lastDate="2027-01-06";
+data.salary="Graduate Apprentice: ₹12,300/month; Diploma Apprentice: ₹10,900/month";
+data.fee="As specified in the official notification";
+data.importantDates="Online application starts: 17-12-2026\nLast date to apply: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
+data.selection="Shortlisting and interview as specified in the official notification.";
+data.howToApply="Apply online through the official Mazagon Dock Shipbuilders Limited apprenticeship application portal. Check the official notification for registration, document upload and submission instructions.";
 data.department="Mazagon Dock Shipbuilders Limited (Ministry of Defence)";
 data.category="Other";
 data.jobType="latest_jobs";
@@ -625,6 +631,7 @@ data.postDetails=[
 ];
 data.qualification="Engineering Diploma, Engineering Graduate or General Stream Graduate qualification, depending on the apprenticeship stream. Refer to the official notification for discipline-wise eligible qualifications.";
 data.shortDescription="Mazagon Dock Shipbuilders Limited invites applications for 200 one-year Graduate, Diploma and General Stream Apprenticeship training seats for Batch 2026–27.";
+data.description="Mazagon Dock Shipbuilders Limited (MDL), under the Ministry of Defence, invites applications for 200 apprenticeship training seats for Batch 2026–27. The notification lists 110 Engineering Graduate Apprentice seats, 30 Diploma Apprentice seats and 60 General Stream Graduate Apprentice seats. Training location: Mumbai, Maharashtra. Age: 18–27 years as on 01-03-2027, with category-wise relaxation as stated in the official notification. Monthly stipend: ₹12,300 for Graduate Apprentices and ₹10,900 for Diploma Apprentices. Applicants must verify discipline-wise educational eligibility, other conditions and application instructions against the official PDF before submission.";
 data.importantDates="Online application starts: 17-12-2026\nLast date: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
 }
 const titleLine=lines.slice(0,60).find(x=>x.length>=12&&x.length<=200&&/(?:recruitment|advertisement|notification|result|admit card|answer key|syllabus|admission|vacanc|apprenticeship training)/i.test(x));
@@ -657,7 +664,7 @@ msg("pdfMsg","This PDF appears scanned or contains too little selectable text. U
 return;
 }
 const found=extractPdfFields(text);
-const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"]];
+const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"]];
 let filled=[];
 for(const [key,id] of fields){
 if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
