@@ -563,6 +563,13 @@ else if(result)data.jobType="results";
 else if(syllabus)data.jobType="syllabus";
 else if(admission&&!recruitment)data.jobType="admissions";
 else if(recruitment)data.jobType="latest_jobs";
+const sectorText=(data.department||"")+" "+full.slice(0,2500);
+if(/railway|rrb|rpf/i.test(sectorText))data.category="Railway";
+else if(/bank|ibps|sbi|rbi|nabard/i.test(sectorText))data.category="Banking";
+else if(/staff selection commission|\\bssc\\b/i.test(sectorText))data.category="SSC";
+else if(/union public service commission|\\bupsc\\b/i.test(sectorText))data.category="UPSC";
+else if(/state public service commission|state government|government of (?:andhra pradesh|telangana|tamil nadu|kerala|karnataka)/i.test(sectorText))data.category="State";
+else if(data.department)data.category="Other";
 
 const age=pick(/(?:age limit|age criteria|upper age limit|lower age limit)[^.;]{0,100}/i)||pick(/\b\d{1,2}\s*(?:-|to|–)\s*\d{1,2}\s*years?\b/i)||pick(/maximum age[^.;]{0,50}/i);
 if(age)data.ageLimit=age.slice(0,160);
@@ -623,7 +630,7 @@ msg("pdfMsg","This PDF appears scanned or contains too little selectable text. U
 return;
 }
 const found=extractPdfFields(text);
-const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"]];
+const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"]];
 let filled=[];
 for(const [key,id] of fields){
 if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
