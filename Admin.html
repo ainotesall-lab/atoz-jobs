@@ -814,33 +814,38 @@ try{
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const bytes=await file.arrayBuffer();
 const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
-let text="",pages=Math.min(pdf.numPages,30);
+const pages=Math.min(pdf.numPages,30),pageTexts=[];
 for(let n=1;n<=pages;n++){
-const page=await pdf.getPage(n);
-const content=await page.getTextContent();
-text+="\n"+pdfItemsToLines(content.items).join("\n");
+ const page=await pdf.getPage(n);
+ const content=await page.getTextContent();
+ pageTexts.push(pdfItemsToLines(content.items).join("\n"));
 }
-text=cleanPdfText(text);
+let text=cleanPdfText(pageTexts.join("\n"));
 let ocrUsed=false;
-if(text.length<80&&window.Tesseract){
- msg("pdfMsg","Scanned PDF detected. Running on-device OCR; this may take a few minutes...");
- const worker=await Tesseract.createWorker("eng");
- try{
-  const ocrPages=Math.min(pdf.numPages,12);
-  for(let n=1;n<=ocrPages;n++){
-   const page=await pdf.getPage(n);
-   const viewport=page.getViewport({scale:1.55});
-   const canvas=document.createElement("canvas");
-   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-   const ctx=canvas.getContext("2d");
-   await page.render({canvasContext:ctx,viewport}).promise;
-   const result=await worker.recognize(canvas);
-   text+="\n"+(result.data.text||"");
-   canvas.width=canvas.height=0;
-  }
-  ocrUsed=true;
- }finally{await worker.terminate();}
- text=cleanPdfText(text);
+if(window.Tesseract){
+ const sparsePages=pageTexts.map((value,index)=>({value,index})).filter(x=>x.value.replace(/\s/g,"").length<40).slice(0,12);
+ if(sparsePages.length){
+  msg("pdfMsg","Checking scanned or image-only pages with on-device OCR. This may take a few minutes...");
+  const worker=await Tesseract.createWorker("eng");
+  try{
+   for(const item of sparsePages){
+    const page=await pdf.getPage(item.index+1);
+    const viewport=page.getViewport({scale:1.55});
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    const ctx=canvas.getContext("2d");
+    await page.render({canvasContext:ctx,viewport}).promise;
+    const result=await worker.recognize(canvas);
+    const ocrText=cleanPdfText(result.data.text||"");
+    if(ocrText.length>20){
+     pageTexts[item.index]=[item.value,ocrText].filter(Boolean).join("\n");
+     ocrUsed=true;
+    }
+    canvas.width=canvas.height=0;
+   }
+  }finally{await worker.terminate();}
+  text=cleanPdfText(pageTexts.join("\n"));
+ }
 }
 if(text.length<80){
  msg("pdfMsg","Could not extract readable text. This PDF may be encrypted, damaged, or a low-quality scan. Upload it and enter fields manually; nothing was saved.",true);
