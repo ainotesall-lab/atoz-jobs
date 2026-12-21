@@ -534,7 +534,10 @@ local("Draft created. Job ID: "+data+". Not published.");
 await load();
 
 }catch(e){
-local("✕ PDF VERIFICATION FAILED — "+e.message+" Nothing was marked verified. Check the URL and try again.");
+const failure="✕ PDF VERIFICATION FAILED — "+e.message+" Nothing was marked verified. Check the URL and try again.";
+local(failure);
+const autoMsg=article.querySelector("[data-auto-pdf-msg]");
+if(autoMsg)autoMsg.textContent=failure;
 if(btn){btn.disabled=false;btn.textContent="Try Verify PDF Again";}
 }
 }
