@@ -39,17 +39,12 @@ if(error)throw error;
 if(!j)return show("This update is not available or has expired.");
 document.title=j.title+" | A to Z Job Updates";
 const departmentNameText=String(j.department||"").trim();
-const officialLogoMap=[
-  {match:/\bisro\b|indian space research organisation/i,url:"https://www.isro.gov.in/media_isro/image/index/MVA/isro.png.webp",host:"www.isro.gov.in"}
-];
-const matchedOfficialLogo=officialLogoMap.find(x=>x.match.test(departmentNameText));
-const logoUrl=String(j.department_logo_url||j.logo_url||(matchedOfficialLogo&&matchedOfficialLogo.url)||"").trim();
+const logoUrl=String(j.department_logo_url||j.logo_url||"").trim();
 if(logoUrl&&/^https:\/\//i.test(logoUrl)){
   try{
     const u=new URL(logoUrl);
     const approvedHosts=["isro.gov.in","indianrailways.gov.in","ssc.gov.in","upsc.gov.in","nta.ac.in","drdo.gov.in","barc.gov.in","joinindiannavy.gov.in","indianarmy.nic.in","indianairforce.nic.in","sci.gov.in","tnpsc.gov.in","uppsc.up.nic.in","opsc.gov.in","keralapsc.gov.in"];
-    const curatedMatch=matchedOfficialLogo&&u.href===matchedOfficialLogo.url;
-    if(curatedMatch||approvedHosts.some(h=>u.hostname===h||u.hostname.endsWith("."+h))){
+    if(approvedHosts.some(h=>u.hostname===h||u.hostname.endsWith("."+h))){
       const brand=document.getElementById("departmentBrand"),logo=document.getElementById("departmentLogo"),name=document.getElementById("departmentName");
       name.textContent=departmentNameText||"Department";logo.alt=name.textContent+" official logo";logo.referrerPolicy="no-referrer";
       logo.onerror=()=>{brand.hidden=true};logo.src=logoUrl;brand.hidden=false;
