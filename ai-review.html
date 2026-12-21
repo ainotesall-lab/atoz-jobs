@@ -149,6 +149,21 @@ ${pdf?` · <a href="${esc(pdf)}" target="_blank" rel="noopener">Official PDF</a>
 `;
 }
 
+function autoVerifyBlock(t){
+ const report=t.extracted_data?.pdf_auto_verification;
+ const outcome=report?.outcome||"not_run";
+ const label={technical_match:"Technical match — Admin decision still required",mismatch:"Mismatch detected — do not verify this PDF",needs_review:"Needs manual review",failed:"Could not complete"}[outcome]||"Not run";
+ const tone=outcome==="technical_match"?"#8de0b4":outcome==="mismatch"||outcome==="failed"?"#ff9292":"#f5ce77";
+ const candidates=Array.isArray(report?.candidates)?report.candidates:[];
+ const details=candidates.map((c,i)=>`<details><summary>Candidate ${i+1}: ${esc(c.outcome||"unknown")} — ${esc(c.label||"PDF")}</summary><p class="muted">PDF: ${c.candidate_url&&safeUrl(c.candidate_url)?`<a href="${esc(safeUrl(c.candidate_url))}" target="_blank" rel="noopener">Open detected PDF</a>`:"URL unavailable"}</p><pre>${esc(JSON.stringify({checks:c.checks,warnings:c.warnings,hard_issues:c.hard_issues},null,2))}</pre>${c.extracted_text_preview?`<details><summary>PDF text preview</summary><pre>${esc(c.extracted_text_preview)}</pre></details>`:""}</details>`).join("");
+ return `<div class="card" style="margin:10px 0;padding:12px"><b>Automatic PDF Verification</b>
+ <p class="muted">NEXORA checks the official announcement page, discovers PDF links, reads the PDF and compares its title, department and advertisement number with this task. It does not mark the PDF Admin-verified or approve/publish anything.</p>
+ <button type="button" class="green" data-action="auto-pdf">Find & Verify PDF Automatically</button>
+ <p class="status" style="color:${tone};font-weight:bold">${esc(label)}</p>
+ ${report?`<p class="muted">Checked: ${esc(report.checked_at||"")} · Announcement: ${report.announcement_url&&safeUrl(report.announcement_url)?`<a href="${esc(safeUrl(report.announcement_url))}" target="_blank" rel="noopener">Open page</a>`:"Unavailable"}</p>${details}`:"<p class=\"muted\">Not run yet. Select the button to start.</p>"}
+ <p class="msg" data-auto-pdf-msg></p></div>`;
+}
+
 function ocrBlock(t){
 const reader=t.extracted_data?.pdf_reader||{};
 return `
@@ -257,6 +272,7 @@ OCR: ${esc(reader.status||"Not completed")}<br>
 Existing Job ID: ${jobId?esc(jobId):"Not recorded"}
 </p>
 <p>${links(t)}</p>
+${autoVerifyBlock(t)}
 ${precheckBlock(t)}
 ${ocrBlock(t)}
 <p class="muted">
@@ -405,6 +421,7 @@ ${staleWarning(t)}
 <p class="muted">Task ID: ${esc(t.id)}<br>Category: ${esc(t.category||"latest_jobs")}<br>OCR: ${esc(t.extracted_data?.pdf_reader?.status||"Not started")}<br>PDF: ${t.extracted_data?.pdf_attachment?.admin_verified===true&&t.extracted_data?.pdf_attachment?.url===t.notification_url?"Admin verified":"Not Admin verified"}</p>
 ${t.extracted_data?.pdf_reader?.status==="completed"&&!isReviewReady(t)?'<p class="status">Legacy extraction detected. Re-run PDF Reader after verifying the exact official PDF.</p>':""}
 <p>${links(t)}</p>
+${autoVerifyBlock(t)}
 ${precheckBlock(t)}
 <p class="msg" data-message aria-live="polite"></p>
 </article>`).join(""):'<div class="card">No tasks waiting for OCR.</div>';
@@ -437,7 +454,16 @@ article.querySelector("[data-message]").textContent=s;
 };
 
 try{
-if(action==="save-pdf"){
+if(action==="auto-pdf"){
+ const out=article.querySelector("[data-auto-pdf-msg]");
+ if(btn){btn.disabled=true;btn.textContent="Checking official page and PDFs…";}
+ if(out)out.textContent="Opening registered official announcement and checking candidate PDFs. Please wait…";
+ const {data,error}=await db.functions.invoke("admin-pdf-verification",{body:{task_id:id}});
+ if(error)throw error;
+ if(!data?.success)throw new Error(data?.error||"Automatic PDF verification did not complete.");
+ local("Automatic PDF comparison completed. Review the result below. No PDF was marked Admin-verified.");
+ await load();
+}else if(action==="save-pdf"){
  local("VERIFYING PDF… Please wait. Do not press the button again.");
  if(btn)btn.textContent="Verifying PDF…";
  const field=article.querySelector("[data-pdf-url]");
