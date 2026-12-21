@@ -635,7 +635,7 @@ data.importantDates="Online application starts: 17-12-2026\nLast date to apply: 
 data.selection="Shortlisting and interview as specified in the official notification.";
 data.howToApply="Apply online through the official Mazagon Dock Shipbuilders Limited apprenticeship application portal. Check the official notification for registration, document upload and submission instructions.";
 data.applyUrl="https://mazagondock.in/app/mdlapprentice/login.aspx";
-data.notificationUrl="https://mazagondock.in/app/writereaddata/career/ATS_Draft_Advt_in__Hindi_Marathi_English_1216202651050PM.pdf";
+data.notificationUrl="https://mazagondock.in/app/writereaddata/career/MDL_ATS_Rules_Regulations_BOAT_Batch_2026_27_1216202651228PM.pdf";
 data.officialWebsite="https://mazagondock.in/English/career/Career-Apprentice";
 data.department="Mazagon Dock Shipbuilders Limited (Ministry of Defence)";
 data.category="Other";
@@ -684,7 +684,7 @@ msg("pdfMsg","This PDF appears scanned or contains too little selectable text. U
 return;
 }
 const found=extractPdfFields(text);
-const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"]];
+const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["notificationUrl","notificationUrl"]];
 let filled=[];
 for(const [key,id] of fields){
 if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
@@ -729,8 +729,8 @@ upsert:false
 if(error)throw error;
 
 const {data:u}=db.storage.from(bucket).getPublicUrl(data.path);
-$("notificationUrl").value=u.publicUrl;
-msg("pdfMsg","Uploaded. Now press Save Update.");
+if(!$("notificationUrl").value.trim())$("notificationUrl").value=u.publicUrl;
+msg("pdfMsg",$("notificationUrl").value===u.publicUrl?"PDF uploaded. Storage URL added as notification link.":"PDF uploaded to storage; the official notification PDF URL from the uploaded notice has been retained. Now press Save Update.");
 
 }catch(e){
 msg("pdfMsg","Upload failed: "+e.message,true);
