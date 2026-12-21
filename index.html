@@ -74,8 +74,24 @@ function search(q){const root=$('searchList'),box=$('searchResults');root.replac
 $('searchForm').addEventListener('submit',e=>{e.preventDefault();search($('search').value.trim())});$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){ $('search').value='';search('') }});
 
 
-const wa=cfg.WHATSAPP_URL||'#',ig=cfg.INSTAGRAM_URL||'#';['wa','topWa','footerWa'].forEach(id=>$(id).href=wa);['ig','topIg','footerIg'].forEach(id=>$(id).href=ig);$('year').textContent=new Date().getFullYear();
-async function load(){if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Supabase configuration missing. Check Config.js.</li>');return}try{const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);const {data,error}=await db.from('jobs').select('*').eq('status','published').order('created_at',{ascending:false});if(error)throw error;jobs=data||[];renderAll()}catch(e){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Unable to load updates: '+String(e.message).replace(/[<>]/g,'')+'</li>')}}load();
+function applySocialLinks(wa,ig){
+['wa','topWa','footerWa'].forEach(id=>{const a=$(id);if(a)a.href=wa});
+['ig','topIg','footerIg'].forEach(id=>{const a=$(id);if(a)a.href=ig});
+const floatingWa=document.querySelector('.float-wa'),floatingIg=document.querySelector('.float-ig');
+if(floatingWa)floatingWa.href=wa;if(floatingIg)floatingIg.href=ig;
+}
+const defaultWa=cfg.WHATSAPP_URL||'#',defaultIg=cfg.INSTAGRAM_URL||'#';
+applySocialLinks(defaultWa,defaultIg);
+$('year').textContent=new Date().getFullYear();
+async function load(){if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Supabase configuration missing. Check Config.js.</li>');return}try{const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+const socialResult=await db.from('ai_settings').select('setting_value').eq('setting_key','social_links').maybeSingle();
+if(!socialResult.error&&socialResult.data?.setting_value){
+const s=socialResult.data.setting_value;
+const wa=typeof s.whatsapp_url==='string'&&/^https:\/\//i.test(s.whatsapp_url)?s.whatsapp_url:defaultWa;
+const ig=typeof s.instagram_url==='string'&&/^https:\/\//i.test(s.instagram_url)?s.instagram_url:defaultIg;
+applySocialLinks(wa,ig);
+}
+const {data,error}=await db.from('jobs').select('*').eq('status','published').order('created_at',{ascending:false});if(error)throw error;jobs=data||[];renderAll()}catch(e){document.querySelectorAll('.job-list').forEach(x=>x.innerHTML='<li class="empty">Unable to load updates: '+String(e.message).replace(/[<>]/g,'')+'</li>')}}load();
 })();
 </script><script>(function(){const key='atoz_theme_mode_v1';function set(mode){document.body.classList.toggle('dark-mode',mode==='dark');const b=document.getElementById('themeToggle');if(b){b.textContent=mode==='dark'?'☀️':'🌙';b.setAttribute('aria-label',mode==='dark'?'Switch to light mode':'Switch to dark mode');b.setAttribute('aria-pressed',String(mode==='dark'))}try{localStorage.setItem(key,mode)}catch(e){}}document.addEventListener('DOMContentLoaded',function(){let mode='light';try{mode=localStorage.getItem(key)||'light'}catch(e){}const bar=document.createElement('div');bar.className='floating-tools';bar.setAttribute('aria-label','Quick links');const wa=document.createElement('a');wa.className='float-wa';wa.href=(window.APP_CONFIG||{}).WHATSAPP_URL||'#';wa.target='_blank';wa.rel='noopener';wa.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.6 5.96L0 24l6.3-1.65a11.9 11.9 0 0 0 5.75 1.47h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.44ZM12.06 21.8a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.38a9.86 9.86 0 1 1 8.37 4.64Zm5.42-7.39c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.22 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.62.72.23 1.37.2 1.88.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg>';wa.setAttribute('aria-label','WhatsApp');const ig=document.createElement('a');ig.className='float-ig';ig.href=(window.APP_CONFIG||{}).INSTAGRAM_URL||'#';ig.target='_blank';ig.rel='noopener';ig.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg>';ig.setAttribute('aria-label','Instagram');const b=document.createElement('button');b.id='themeToggle';b.type='button';b.addEventListener('click',()=>set(document.body.classList.contains('dark-mode')?'light':'dark'));bar.append(wa,ig,b);document.body.appendChild(bar);set(mode)})})();</script><script>
 if ('serviceWorker' in navigator) {
