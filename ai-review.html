@@ -496,6 +496,7 @@ if(action==="auto-pdf"){
  local("Automatic PDF comparison completed. Review the result shown here. No PDF was marked Admin-verified.");
  if(btn){btn.disabled=false;btn.textContent="Run PDF Verification Again";}
  article.scrollIntoView({behavior:"smooth",block:"center"});
+ return; // Keep this card and its visible result in place; do not reload the queue.
 }else if(action==="save-pdf"){
  local("VERIFYING PDF… Please wait. Do not press the button again.");
  if(btn)btn.textContent="Verifying PDF…";
