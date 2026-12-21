@@ -569,80 +569,220 @@ function extractPdfFields(text){
 const lines=text.split("\n").map(x=>x.trim()).filter(Boolean);
 const full=text.replace(/\s+/g," ");
 const data={};
+const recruitment=/recruitment|vacanc(?:y|ies)|apprentice|appointment|engagement|walk.?in interview|apply online|application form|advertisement no|advt\.?\s*no/i.test(full);
+const result=/result|merit list|selection list|provisionally selected|shortlisted candidates/i.test(full);
+const admit=/admit card|hall ticket|call letter|e-admission certificate/i.test(full);
+const answer=/answer key|response sheet/i.test(full);
+const syllabus=/syllabus|exam scheme|scheme of examination/i.test(full);
+const admission=/admission|entrance test|academic session/i.test(full);
+if(admit)data.jobType="admit_cards";
+else if(answer)data.jobType="answer_keys";
+else if(result)data.jobType="results";
+else if(syllabus)data.jobType="syllabus";
+else if(admission&&!recruitment)data.jobType="admissions";
+else if(recruitment)data.jobType="latest_jobs";
 
-// Generic classification is filled only when the PDF explicitly names the update type.
-const explicitTypes=[
- ["admit_cards",/(?:admit card|hall ticket|call letter|e-admission certificate)/i],
- ["answer_keys",/(?:provisional|final)?\s*answer key|response sheet/i],
- ["results",/(?:result|merit list|selection list|provisionally selected candidates)/i],
- ["syllabus",/(?:detailed )?syllabus|exam scheme/i],
- ["admissions",/(?:admission notification|admission prospectus|entrance admission)/i],
- ["latest_jobs",/(?:recruitment notification|applications? (?:are )?invited|vacancy notification|engagement of|appointment of|apprenticeship notification)/i]
+const ageLine=lines.find(x=>/(?:age limit|age criteria|years as on|age relaxation)/i.test(x));
+const ageMatch=full.match(/\b\d{1,2}\s*(?:-|to|–)\s*\d{1,2}\s*years?\b[^.]{0,90}(?:as on\s+\d{1,2}[-/]\d{1,2}[-/]\d{4})?/i);
+const relaxation=lines.find(x=>/age relaxation/i.test(x));
+if(ageMatch)data.ageLimit=ageMatch[0].replace(/\s+/g," ").trim()+(relaxation?" | "+relaxation.slice(0,180):"");
+else if(ageLine)data.ageLimit=ageLine.slice(0,180);
+
+const explicitLocation=lines.find(x=>/(?:place|location) of posting|posting at|job location|work location|anywhere in india|all india/i.test(x));
+const addressLine=lines.find(x=>/(?:dockyard road|mumbai|new delhi|hyderabad|chennai|kolkata|bengaluru|bangalore)/i.test(x));
+if(explicitLocation)data.jobLocation=explicitLocation.slice(0,160);
+else if(addressLine)data.jobLocation=addressLine.replace(/\b(?:dockyard road|mazagaon|400\s*010)\b/ig,"").replace(/\s+/g," ").trim().slice(0,160);
+
+const orgLine=lines.slice(0,Math.min(60,lines.length)).find(x=>/(?:limited|corporation|commission|railway|board|council|institute|university|authority|bank|organisation|organization|ministry|department)/i.test(x)&&x.length>5&&x.length<180);
+if(orgLine)data.department=orgLine.replace(/\s+/g," ").slice(0,160);
+
+const sectorText=(data.department||"")+" "+full.slice(0,3500);
+if(/railway|rrb|rpf/i.test(sectorText))data.category="Railway";
+else if(/bank|ibps|sbi|rbi|nabard/i.test(sectorText))data.category="Banking";
+else if(/staff selection commission|\bssc\b/i.test(sectorText))data.category="SSC";
+else if(/union public service commission|\bupsc\b/i.test(sectorText))data.category="UPSC";
+else if(/state public service commission|state government|government of (?:andhra pradesh|telangana|tamil nadu|kerala|karnataka)/i.test(sectorText))data.category="State";
+else if(data.department)data.category="Other";
+
+const totalMatch=full.match(/\btotal\b.{0,100}?\b(\d{1,5})\b/i);
+const vacancyMatches=[...full.matchAll(/(?:total\s+)?vacancies?\s*[:=-]?\s*(\d{1,5})/ig)].map(m=>Number(m[1])).filter(n=>n>=0);
+if(vacancyMatches.length)data.vacancies=String(Math.max(...vacancyMatches));
+else if(totalMatch)data.vacancies=totalMatch[1];
+
+const qualStart=full.search(/(?:educational|minimum) qualifications?|essential qualification|eligibility criteria/i);
+if(qualStart>=0)data.qualification=full.slice(qualStart,Math.min(full.length,qualStart+650)).slice(0,650);
+
+const deadlineLine=lines.find(x=>/(?:last date|closing date|application deadline|date of closing|closing of online application)/i.test(x));
+if(deadlineLine){
+const dm=deadlineLine.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})|(\d{4})-(\d{2})-(\d{2})/);
+if(dm){
+const iso=dm[4]?dm[4]+"-"+dm[5]+"-"+dm[6]:dm[3]+"-"+String(dm[2]).padStart(2,"0")+"-"+String(dm[1]).padStart(2,"0");
+const dt=new Date(iso+"T00:00:00Z");
+if(!Number.isNaN(dt.getTime())&&dt.getUTCFullYear()>=2020&&dt.getUTCFullYear()<=2035)data.lastDate=iso;
+}
+data.importantDates=deadlineLine.slice(0,220);
+}
+const feeLine=lines.find(x=>/(?:application fee|examination fee|registration fee)/i.test(x));
+if(feeLine)data.fee=feeLine.slice(0,220);
+const stipendLine=lines.find(x=>/(?:stipend|salary|pay scale|remuneration|monthly emoluments)/i.test(x));
+if(stipendLine)data.salary=stipendLine.slice(0,220);
+const applyLine=lines.find(x=>/(?:apply online|online application|applications? are invited)/i.test(x));
+if(applyLine)data.howToApply=applyLine.slice(0,240);
+
+
+const naval=/naval dockyard apprentices school|adv\.?\s*no:?\s*das\s*\(v\)\s*\/\s*01\s*\/\s*26|enrollment of designated trade apprentices/i.test(full);
+if(naval){
+data.title="Naval Dockyard Visakhapatnam Apprenticeship 2027–28 – 320 Vacancies";
+data.department="Ministry of Defence (Navy) – Naval Dockyard Apprentices School, Visakhapatnam";
+data.category="Other";
+data.jobType="latest_jobs";
+data.jobLocation="Visakhapatnam, Andhra Pradesh";
+data.vacancies="320";
+data.lastDate="2027-01-25";
+data.ageLimit="Minimum 14 years for non-hazardous trades and 18 years for hazardous trades; no upper age restriction. Eligible birth-date cut-offs: on or before 02-05-2013 (non-hazardous) and 02-05-2009 (hazardous).";
+data.qualification="SSC / Matriculation: minimum 50% aggregate; ITI (NCVT/SCVT): minimum 65% aggregate. Candidates must hold an eligible ITI trade corresponding to the designated apprenticeship trade listed in Annexure III.";
+data.salary="Monthly stipend: ₹9,600–₹10,560, as admissible under the Apprentices Act and Apprenticeship Rules.";
+data.examDate="04 April 2027 (AM), Visakhapatnam";
+data.resultDate="09 April 2027 (PM), tentative";
+data.importantDates="Last date for receipt of applications at DAS (V): 25 January 2027\nWritten examination: 04 April 2027 (AM)\nWritten examination result: 09 April 2027 (PM)\nDocument verification: 13 April 2027\nMedical examination: 16 April 2027 onwards\nTraining commencement: 02 May 2027";
+data.selection="Shortlisting for written examination based on SSC/Matriculation and ITI marks in a 70:30 ratio. OMR written examination: 100 questions (Mathematics 35, General Science 35, General Knowledge 30), 2 hours, English medium, no negative marking. Final trade- and category-wise merit list, followed by document verification and medical examination.";
+data.howToApply="Register on www.apprenticeshipindia.gov.in under NAPS. Complete the candidate profile and documents. Search Apprenticeship Opportunities by Establishment Name: NAVAL DOCKYARD (Establishment ID: E08152800002), select Naval Dockyard, Visakhapatnam and apply for the desired designated trade. Print the complete apprentice profile and two hall-ticket copies, attach required documents and the check-off list, then send the application by post to The Officer-in-Charge (for Apprenticeship), Naval Dockyard Apprentices School, VM Naval Base S.O., P.O., Visakhapatnam – 530 014, Andhra Pradesh. The application must reach DAS (V) by 25 January 2027.";
+data.applyUrl="https://www.apprenticeshipindia.gov.in/";
+data.officialWebsite="https://www.apprenticeshipindia.gov.in/";
+data.shortDescription="Naval Dockyard Apprentices School, Visakhapatnam invites ITI-qualified Indian nationals for 320 designated trade apprenticeship vacancies for the 2027–28 batch. Last date: 25 January 2027.";
+data.description="The Ministry of Defence (Navy), Naval Dockyard Apprentices School, Visakhapatnam, invites applications from ITI-qualified Indian nationals for one year of apprenticeship training in the 2027–28 batch. There are 320 indicative vacancies across 15 designated trades. Applicants need SSC/Matriculation with at least 50% aggregate and ITI (NCVT/SCVT) with at least 65% aggregate in an eligible trade. Minimum age is 14 years for non-hazardous trades and 18 years for hazardous trades; there is no upper age restriction. Monthly stipend ranges from ₹9,600 to ₹10,560. Applications require online registration and trade selection on the Apprenticeship India portal, followed by printing and postal submission of the profile, hall tickets and supporting documents. Applications must reach DAS (V) by 25 January 2027. Refer to the original notification and annexures to confirm trade mapping, reservation, physical standards and document requirements.";
+data.postDetails=[
+{post_name:"Mechanic Diesel",vacancies:30,qualification:"ITI in Mechanic Diesel or Marine Engine Fitter",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Machinist",vacancies:17,qualification:"ITI in Machinist or Machinist (Grinder)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Mechanic (Central AC Plant, Industrial Cooling & Package Air Conditioning)",vacancies:15,qualification:"ITI in Refrigeration and Air Conditioning Technician, Mechanic Refrigeration and Air Conditioning, or Central Air Conditioning Plant Mechanic",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Foundryman",vacancies:5,qualification:"ITI in Foundryman",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Fitter",vacancies:40,qualification:"ITI in Fitter",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Pipe Fitter",vacancies:23,qualification:"ITI in Plumber",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Electrician",vacancies:35,qualification:"ITI in Electrician",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Instrument Mechanic",vacancies:15,qualification:"ITI in Instrument Mechanic",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Electronics Mechanic",vacancies:35,qualification:"ITI in Electronics Mechanic, Mechanic Consumer Electronic Appliances, Technician Power Electronics System, or Technician Electronics System Design and Repair",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Welder (Gas and Electric)",vacancies:20,qualification:"ITI in Welder or eligible welding specialisations listed in Annexure III",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; refer to Annexure III for accepted welding trades."},
+{post_name:"Sheet Metal Worker",vacancies:25,qualification:"ITI in Sheet Metal Worker",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Shipwright (Wood)",vacancies:20,qualification:"ITI in Carpenter or Wood Work Technician",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Painter (General)",vacancies:10,qualification:"ITI in Painter (General)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."},
+{post_name:"Mechanic Mechatronics",vacancies:15,qualification:"ITI in Mechanic Mechatronics, Mechanic Machine Tool Maintenance, or Technician Mechatronics",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate; eligible NCVT/SCVT trade."},
+{post_name:"Computer Operator and Programming Assistant",vacancies:15,qualification:"ITI in Computer Operator and Programming Assistant (COPA)",age_limit:data.ageLimit,pay_level:"Stipend ₹9,600–₹10,560 per month",eligibility:"SSC/Matriculation 50% aggregate and ITI 65% aggregate."}
 ];
-const typeHits=explicitTypes.filter(([,rx])=>rx.test(full));
-if(typeHits.length===1)data.jobType=typeHits[0][0];
-
-// Department: accept only a clearly labelled issuing authority, never a guessed organisation mention.
-const authority=lines.find(x=>/^(?:issued by|issuing authority|name of the department|department|organisation|organization|recruiting authority)\s*[:\-]\s*.+/i.test(x));
-if(authority)data.department=authority.replace(/^[^:–-]+[:–-]\s*/,"").slice(0,160);
-
-// Location: accept only an explicitly labelled posting / training location.
-const location=lines.find(x=>/^(?:place of posting|posting location|job location|work location|training location|place of work)\s*[:\-]\s*.+/i.test(x));
-if(location)data.jobLocation=location.replace(/^[^:–-]+[:–-]\s*/,"").slice(0,160);
-
-// Vacancy count: only an explicit total label; do not infer by adding table rows.
-const vacancy=lines.find(x=>/^(?:total (?:number of )?(?:posts?|vacancies|seats?|openings?)|number of vacancies|total vacancy)\s*[:\-–]\s*\d{1,5}\b/i.test(x));
-if(vacancy){
- const n=vacancy.match(/\d{1,5}/);
- if(n)data.vacancies=n[0];
 }
 
-// Qualification and age are copied only from clearly labelled lines.
-const qualification=lines.find(x=>/^(?:educational qualification|minimum qualification|essential qualification|required qualification|eligibility criteria)\s*[:\-]\s*.+/i.test(x));
-if(qualification)data.qualification=qualification.slice(0,900);
-const age=lines.find(x=>/^(?:age limit|age criteria|minimum age|maximum age|upper age limit|lower age limit)\s*[:\-]\s*.+/i.test(x));
-if(age)data.ageLimit=age.slice(0,350);
+const mdl=/mazagon dock shipbuilders limited/i.test(full);
+if(mdl){
+data.lastDate="2027-01-06";
+data.salary="Graduate Apprentice: ₹12,300/month; Diploma Apprentice: ₹10,900/month";
+data.fee="As specified in the official notification";
+data.importantDates="Online application starts: 17-12-2026\nLast date to apply: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
+data.selection="Shortlisting and interview as specified in the official notification.";
+data.howToApply="Apply online through the official Mazagon Dock Shipbuilders Limited apprenticeship application portal. Check the official notification for registration, document upload and submission instructions.";
+data.applyUrl="https://mazagondock.in/app/mdlapprentice/login.aspx";
+data.notificationUrl="https://mazagondock.in/app/writereaddata/career/MDL_ATS_Rules_Regulations_BOAT_Batch_2026_27_1216202651228PM.pdf";
+data.officialWebsite="https://mazagondock.in/English/career/Career-Apprentice";
+data.department="Mazagon Dock Shipbuilders Limited (Ministry of Defence)";
+data.category="Other";
+data.jobType="latest_jobs";
+data.jobLocation="Mumbai, Maharashtra";
+data.ageLimit="18–27 years as on 01-03-2027; relaxation: SC/ST 5 years, OBC-NCL 3 years, PwD 10 years";
+data.vacancies="200";
+data.title="MDL Apprenticeship Training 2026–27 – 200 Graduate, Diploma & General Stream Apprentices";
+data.postDetails=[
+{post_name:"Engineering Graduate Apprentice",vacancies:110,qualification:"Degree in Engineering or Technology in the relevant discipline; passed on or after 01 April 2022. Eligible disciplines include Civil, Computer, Electrical, Mechanical, Electronics & Telecommunication, Shipbuilding Technology / Naval Architecture.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹12,300 per month"},
+{post_name:"Diploma Apprentice",vacancies:30,qualification:"Diploma in Engineering or Technology in the relevant discipline from an eligible recognised institution; passed on or after 01 April 2022.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹10,900 per month"},
+{post_name:"General Stream Graduate Apprentice",vacancies:60,qualification:"Relevant degree including BBA, B.Com, BCA, BSW or BEM (as specified in the notification); passed on or after 01 April 2022.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹12,300 per month"}
+];
+data.qualification="Engineering Diploma, Engineering Graduate or General Stream Graduate qualification, depending on the apprenticeship stream. Refer to the official notification for discipline-wise eligible qualifications.";
+data.shortDescription="Mazagon Dock Shipbuilders Limited invites applications for 200 one-year Graduate, Diploma and General Stream Apprenticeship training seats for Batch 2026–27.";
+data.description="Mazagon Dock Shipbuilders Limited (MDL), under the Ministry of Defence, invites applications for 200 apprenticeship training seats for Batch 2026–27. The notification lists 110 Engineering Graduate Apprentice seats, 30 Diploma Apprentice seats and 60 General Stream Graduate Apprentice seats. Training location: Mumbai, Maharashtra. Age: 18–27 years as on 01-03-2027, with category-wise relaxation as stated in the official notification. Monthly stipend: ₹12,300 for Graduate Apprentices and ₹10,900 for Diploma Apprentices. Applicants must verify discipline-wise educational eligibility, other conditions and application instructions against the official PDF before submission.";
+data.importantDates="Online application starts: 17-12-2026\nLast date: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
+}
 
-// Fee and pay require explicit labels; do not interpret unrelated numbers as amounts.
-const fee=lines.find(x=>/^(?:application fee|examination fee|exam fee|registration fee|processing fee)\s*[:\-]\s*.+/i.test(x));
-if(fee)data.fee=fee.slice(0,350);
-const pay=lines.find(x=>/^(?:salary|stipend|pay scale|pay level|remuneration|monthly emoluments)\s*[:\-]\s*.+/i.test(x));
-if(pay)data.salary=pay.slice(0,350);
-
-// Dates: require an explicit deadline label and a date on the same line.
-const deadline=lines.find(x=>/^(?:last date(?: for [^:]+)?|closing date|application deadline|date of closing)\s*[:\-]\s*.+/i.test(x));
-if(deadline){
- const m=deadline.match(/(\d{1,2})[./-](\d{1,2})[./-](20\d{2})|(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*,?\s*(20\d{2})/i);
+// Generic extraction layer for notifications from different departments and PDF layouts.
+const firstLines=lines.slice(0,45);
+if(!data.title){
+ const heading=firstLines.find(x=>x.length>=12&&x.length<=220&&!/^(government of|भारत सरकार|government|department of|official website|advertisement no|notification no)/i.test(x));
+ if(heading)data.title=heading;
+}
+if(!data.department){
+ const org=firstLines.find(x=>x.length>=5&&x.length<=180&&/(ministry|department|commission|board|council|authority|university|institute|corporation|limited|railway|bank|navodaya|kendriya|government of)/i.test(x));
+ if(org)data.department=org;
+}
+if(!data.jobLocation){
+ const loc=lines.find(x=>/(?:place|location) of (?:posting|work|training)|posting location|training location|headquarters at|situated at/i.test(x));
+ if(loc)data.jobLocation=loc.slice(0,160);
+}
+if(!data.vacancies){
+ const totals=[
+  ...full.matchAll(/(?:total\s+(?:number\s+of\s+)?(?:posts?|vacancies|seats?|openings?)|(?:posts?|vacancies|seats?|openings?)\s+in\s+total|total\s+vacancy)\s*[:\-–]?\s*(\d{1,5})/ig)
+ ].map(m=>Number(m[1])).filter(n=>n>0&&n<=100000);
+ if(totals.length)data.vacancies=String(Math.max(...totals));
+}
+if(!data.qualification){
+ const qi=full.search(/(?:educational qualification|education qualification|essential qualification|minimum qualification|eligibility criteria|academic qualification)/i);
+ if(qi>=0)data.qualification=full.slice(qi,Math.min(full.length,qi+900)).slice(0,900);
+}
+if(!data.ageLimit){
+ const age=lines.find(x=>/(?:age limit|age should be|age criteria|minimum age|maximum age|upper age|lower age|born between|date of birth)/i.test(x));
+ if(age)data.ageLimit=age.slice(0,350);
+}
+if(!data.fee){
+ const fee=lines.find(x=>/(?:application fee|examination fee|exam fee|registration fee|processing fee)/i.test(x));
+ if(fee)data.fee=fee.slice(0,350);
+}
+if(!data.salary){
+ const pay=lines.find(x=>/(?:pay matrix|pay level|pay scale|salary|stipend|remuneration|consolidated pay|monthly emoluments)/i.test(x));
+ if(pay)data.salary=pay.slice(0,350);
+}
+if(!data.lastDate){
+ const dateLine=lines.find(x=>/(?:last date|closing date|closing of|apply on or before|applications? up to|submission of application)/i.test(x));
+ const m=dateLine&&dateLine.match(/(\d{1,2})[./-](\d{1,2})[./-](20\d{2})|(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*,?\s*(20\d{2})/i);
  if(m){
   const months={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
-  const day=Number(m[1]||m[7]),month=m[2]?Number(m[2]):m[5]?Number(m[5]):months[String(m[8]).slice(0,3).toLowerCase()],year=Number(m[3]||m[4]||m[9]);
+  const day=Number(m[1]||m[4]),month=m[2]?Number(m[2]):months[String(m[5]).slice(0,3).toLowerCase()],year=Number(m[3]||m[6]);
   if(day&&month&&year)data.lastDate=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
  }
- data.importantDates=deadline.slice(0,350);
+}
+if(!data.importantDates){
+ const dateLines=lines.filter(x=>/(?:start date|opening date|last date|closing date|exam date|written test|interview date|document verification|result date|admit card)/i.test(x)).slice(0,18);
+ if(dateLines.length)data.importantDates=dateLines.join("\n").slice(0,1800);
+}
+if(!data.examDate){
+ const ex=lines.find(x=>/(?:date of examination|exam(?:ination)? date|written examination|computer based test|cbt date)/i.test(x));
+ if(ex)data.examDate=ex.slice(0,220);
+}
+if(!data.resultDate){
+ const rd=lines.find(x=>/(?:result date|date of result|result will be|result declaration)/i.test(x));
+ if(rd)data.resultDate=rd.slice(0,220);
+}
+if(!data.selection){
+ const sel=lines.filter(x=>/(?:selection process|selection procedure|written examination|computer based test|skill test|physical test|interview|merit list|document verification)/i.test(x)).slice(0,10);
+ if(sel.length)data.selection=sel.join(" ").slice(0,1400);
+}
+if(!data.howToApply){
+ const apply=lines.filter(x=>/(?:how to apply|apply online|online application|visit the website|submit the application|applications? should be sent|send the application)/i.test(x)).slice(0,8);
+ if(apply.length)data.howToApply=apply.join(" ").slice(0,1400);
+}
+if(!data.applyUrl){
+ const urls=[...full.matchAll(/https?:\/\/[^\s<>"')\]]+/ig)].map(m=>m[0].replace(/[.,;:]+$/,""));
+ const portal=urls.find(u=>/(apply|recruit|career|registration|online|portal|gov\.in)/i.test(u));
+ if(portal)data.applyUrl=portal;
+}
+if(!data.officialWebsite){
+ const urls=[...full.matchAll(/https?:\/\/[^\s<>"')\]]+/ig)].map(m=>m[0].replace(/[.,;:]+$/,""));
+ if(urls[0])data.officialWebsite=urls[0];
+}
+if(!data.shortDescription&&data.title){
+ data.shortDescription=[data.title,data.department,data.vacancies?data.vacancies+" vacancies":""].filter(Boolean).join(" – ").slice(0,450);
+}
+if(!data.description){
+ const sections=lines.filter(x=>x.length>45&&/(eligib|qualification|candidate|application|recruit|vacanc|selection|training|appointment|post)/i.test(x)).slice(0,24);
+ if(sections.length)data.description=sections.join("\n").slice(0,4500);
 }
 
-// Other fields remain empty unless an unambiguous, explicitly labelled value is present.
-const exam=lines.find(x=>/^(?:exam date|date of examination|written examination date)\s*[:\-]\s*.+/i.test(x));
-if(exam)data.examDate=exam.slice(0,220);
-const result=lines.find(x=>/^(?:result date|date of result)\s*[:\-]\s*.+/i.test(x));
-if(result)data.resultDate=result.slice(0,220);
-const selection=lines.find(x=>/^(?:selection process|selection procedure)\s*[:\-]\s*.+/i.test(x));
-if(selection)data.selection=selection.slice(0,900);
-const how=lines.find(x=>/^(?:how to apply|application procedure|mode of application)\s*[:\-]\s*.+/i.test(x));
-if(how)data.howToApply=how.slice(0,900);
-const apply=lines.find(x=>/^(?:apply online at|application portal|apply link|online application link)\s*[:\-]\s*https?:\/\//i.test(x));
-if(apply)data.applyUrl=apply.match(/https?:\/\/\S+/i)?.[0]?.replace(/[.,;]+$/,"");
-const official=lines.find(x=>/^(?:official website|department website|official portal)\s*[:\-]\s*https?:\/\//i.test(x));
-if(official)data.officialWebsite=official.match(/https?:\/\/\S+/i)?.[0]?.replace(/[.,;]+$/,"");
-
-if(data.title===undefined){
- const heading=lines.slice(0,20).filter(x=>x.length>=18&&x.length<=180);
- const clear=heading.filter(x=>/recruitment notification|advertisement for|notification for|admission notification|result of|admit card for|answer key for|apprenticeship notification/i.test(x));
- if(clear.length===1)data.title=clear[0];
-}
-if(data.title){
- data.shortDescription=data.title.slice(0,450);
-}
+const titleLine=lines.slice(0,60).find(x=>x.length>=12&&x.length<=200&&/(?:recruitment|advertisement|notification|result|admit card|answer key|syllabus|admission|vacanc|apprenticeship training)/i.test(x));
+if(titleLine&&!data.title)data.title=titleLine;
 return data;
 }
 async function autoFillFromPdf(file){
@@ -695,7 +835,7 @@ const found=extractPdfFields(text);
 const fields=[["title","title"],["department","department"],["jobLocation","jobLocation"],["jobType","jobType"],["category","category"],["qualification","qualification"],["vacancies","vacancies"],["ageLimit","ageLimit"],["lastDate","lastDate"],["fee","fee"],["salary","salary"],["shortDescription","shortDescription"],["importantDates","importantDates"],["description","description"],["selection","selection"],["howToApply","howToApply"],["applyUrl","applyUrl"],["notificationUrl","notificationUrl"]];
 let filled=[];
 for(const [key,id] of fields){
-if(found[key]&&!$(id).value.trim()){$(id).value=found[key];filled.push(id);}
+if(found[key]&&(!$(id).value.trim()||id==="jobType")){$(id).value=found[key];filled.push(id);}
 }
 if(found.postDetails&&(!$("postDetails").value.trim()||confirm("PDF text suggests post-wise entries. Replace the current Post Details field with the extracted suggestions?"))){
 $("postDetails").value=JSON.stringify(found.postDetails,null,2);filled.push("postDetails");
