@@ -71,7 +71,7 @@ function renderSaved(){const root=$('savedJobsList');root.replaceChildren();cons
 function renderAll(){types.forEach(renderType);renderSaved();renderTicker();renderClosingSoon()}
 function renderTicker(){const root=$('tickerTrack');root.replaceChildren();const rows=jobs.filter(j=>(j.job_type||'latest_jobs')==='latest_jobs').slice(0,6);if(!rows.length){root.textContent='No latest job alerts available right now.';return}const repeats=rows.length>1?[...rows,...rows]:rows;repeats.forEach(j=>{const a=document.createElement('a');a.href=detailUrl(j);a.textContent=j.title;root.append(a)})}
 function search(q){const root=$('searchList'),box=$('searchResults');root.replaceChildren();if(!q){box.classList.remove('show');return}const rows=filteredJobs().filter(j=>[j.title,j.department,j.qualification,j.category,j.description,j.job_type,j.job_location].join(' ').toLowerCase().includes(q.toLowerCase()));box.classList.add('show');if(!rows.length){root.textContent='No matching updates found.';return}rows.forEach(j=>{const a=document.createElement('a');a.href=detailUrl(j);a.textContent=(j.title||'Untitled')+' — '+(j.job_type||'latest_jobs').replaceAll('_',' ');root.append(a)})}
-$('searchForm').addEventListener('submit',e=>{e.preventDefault();search($('search').value.trim())});$('search').addEventListener('input',()=>search($('search').value.trim()));
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();search($('search').value.trim())});$('search').addEventListener('keydown',e=>{if(e.key==='Escape'){ $('search').value='';search('') }});
 
 
 const wa=cfg.WHATSAPP_URL||'#',ig=cfg.INSTAGRAM_URL||'#';['wa','topWa','footerWa'].forEach(id=>$(id).href=wa);['ig','topIg','footerIg'].forEach(id=>$(id).href=ig);$('year').textContent=new Date().getFullYear();
