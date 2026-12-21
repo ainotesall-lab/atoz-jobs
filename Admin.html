@@ -47,6 +47,14 @@ textarea{min-height:100px}
 .stat{padding:10px 4px}
 .stat b{font-size:20px}
 }
+
+/* Compact floating page navigation */
+.adminScrollNav{position:fixed;right:12px;bottom:16px;z-index:9999;display:flex;flex-direction:column;gap:6px;opacity:.92}
+.adminScrollNav button{width:34px;height:34px;border:0;border-radius:50%;background:#174b87;color:#fff;font-size:18px;font-weight:700;line-height:1;box-shadow:0 2px 8px #102b5540;cursor:pointer;display:grid;place-items:center;padding:0}
+.adminScrollNav button:active{transform:scale(.94)}
+.adminScrollNav button:focus-visible{outline:3px solid #f5b82e;outline-offset:2px}
+@media(max-width:650px){.adminScrollNav{right:9px;bottom:12px}.adminScrollNav button{width:32px;height:32px;font-size:17px}}
+
 </style>
 </head>
 <body>
@@ -235,6 +243,10 @@ textarea{min-height:100px}
 
 </section>
 </main>
+<div class="adminScrollNav hidden" id="adminScrollNav" aria-label="Page navigation">
+<button type="button" id="scrollPageTop" aria-label="Scroll to top" title="Go to top">↑</button>
+<button type="button" id="scrollPageBottom" aria-label="Scroll to bottom" title="Go to bottom">↓</button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -778,6 +790,7 @@ return;
 
 $("loginBox").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
+$("adminScrollNav").classList.remove("hidden");
 $("logoutTop").classList.remove("hidden");
 await load();
 const initialSearch=new URLSearchParams(location.search).get("search");
@@ -820,6 +833,8 @@ eligibility:"Typing skill required"
 ],null,2);
 };
 
+$("scrollPageTop").onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
+$("scrollPageBottom").onclick=()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});
 $("jobForm").onsubmit=save;
 $("uploadBtn").onclick=upload;
 $("pdf").addEventListener("change",e=>autoFillFromPdf(e.target.files[0]));
