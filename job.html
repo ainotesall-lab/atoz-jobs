@@ -38,41 +38,17 @@ const {data:j,error}=await db.from("jobs").select("*").eq("id",id).eq("status","
 if(error)throw error;
 if(!j)return show("This update is not available or has expired.");
 document.title=j.title+" | A to Z Job Updates";
-const deptText=String((j.department||"")+" "+(j.title||"")+" "+(j.official_website||"")).toLowerCase();
-const departmentLogos=[
-{keys:["railway","rrb","rpf"],name:"Indian Railways",domain:"indianrailways.gov.in"},
-{keys:["staff selection","ssc"],name:"Staff Selection Commission",domain:"ssc.gov.in"},
-{keys:["upsc","union public service"],name:"Union Public Service Commission",domain:"upsc.gov.in"},
-{keys:["ibps"],name:"IBPS",domain:"ibps.in"},{keys:["nta","national testing agency"],name:"National Testing Agency",domain:"nta.ac.in"},
-{keys:["naval dockyard","indian navy"],name:"Indian Navy",domain:"joinindiannavy.gov.in"},{keys:["indian army","agniveer army"],name:"Indian Army",domain:"joinindianarmy.nic.in"},
-{keys:["air force","agniveervayu"],name:"Indian Air Force",domain:"indianairforce.nic.in"},{keys:["coast guard"],name:"Indian Coast Guard",domain:"joinindiancoastguard.cdac.in"},
-{keys:["drdo"],name:"DRDO",domain:"drdo.gov.in"},{keys:["isro"],name:"ISRO",domain:"isro.gov.in"},{keys:["barc"],name:"BARC",domain:"barc.gov.in"},
-{keys:["ongc"],name:"ONGC",domain:"ongcindia.com"},{keys:["supreme court"],name:"Supreme Court of India",domain:"sci.gov.in"},
-{keys:["india post","postal"],name:"India Post",domain:"indiapost.gov.in"},{keys:["esic"],name:"ESIC",domain:"esic.gov.in"},{keys:["epfo"],name:"EPFO",domain:"epfindia.gov.in"},
-{keys:["food corporation","fci"],name:"Food Corporation of India",domain:"fci.gov.in"},{keys:["bsf"],name:"BSF",domain:"bsf.gov.in"},{keys:["crpf"],name:"CRPF",domain:"crpf.gov.in"},
-{keys:["cisf"],name:"CISF",domain:"cisf.gov.in"},{keys:["itbp"],name:"ITBP",domain:"itbpolice.nic.in"},{keys:["coal india"],name:"Coal India",domain:"coalindia.in"},
-{keys:["ntpc"],name:"NTPC",domain:"ntpc.co.in"},{keys:["gail"],name:"GAIL",domain:"gailonline.com"},{keys:["sail","steel authority"],name:"SAIL",domain:"sail.co.in"},
-{keys:["hindustan aeronautics","hal"],name:"HAL",domain:"hal-india.co.in"},{keys:["bharat electronics","bel"],name:"BEL",domain:"bel-india.in"},{keys:["bhel"],name:"BHEL",domain:"bhel.com"},
-{keys:["state bank","sbi"],name:"State Bank of India",domain:"sbi.co.in"},{keys:["reserve bank","rbi"],name:"Reserve Bank of India",domain:"rbi.org.in"},
-{keys:["punjab national bank","pnb"],name:"Punjab National Bank",domain:"pnbindia.in"},{keys:["canara bank"],name:"Canara Bank",domain:"canarabank.com"},
-{keys:["bank of baroda"],name:"Bank of Baroda",domain:"bankofbaroda.in"},{keys:["lic","life insurance corporation"],name:"LIC",domain:"licindia.in"},
-{keys:["aiims"],name:"AIIMS",domain:"aiimsexams.ac.in"},{keys:["jipmer"],name:"JIPMER",domain:"jipmer.edu.in"},{keys:["icmr"],name:"ICMR",domain:"icmr.gov.in"},
-{keys:["csir"],name:"CSIR",domain:"csir.res.in"},{keys:["icar"],name:"ICAR",domain:"icar.gov.in"},{keys:["kendriya vidyalaya","kvs"],name:"KVS",domain:"kvsangathan.nic.in"},
-{keys:["navodaya","nvs"],name:"Navodaya Vidyalaya Samiti",domain:"navodaya.gov.in"},{keys:["cbse"],name:"CBSE",domain:"cbse.gov.in"},
-{keys:["ignou"],name:"IGNOU",domain:"ignou.ac.in"},{keys:["ugc"],name:"UGC",domain:"ugc.gov.in"},{keys:["aicte"],name:"AICTE",domain:"aicte-india.org"},
-{keys:["tnpsc"],name:"TNPSC",domain:"tnpsc.gov.in"},{keys:["uppsc"],name:"UPPSC",domain:"uppsc.up.nic.in"},{keys:["opsc","odisha public service"],name:"OPSC",domain:"opsc.gov.in"},
-{keys:["kerala psc","kerala public service"],name:"Kerala PSC",domain:"keralapsc.gov.in"},{keys:["mpsc","maharashtra public service"],name:"MPSC",domain:"mpsc.gov.in"},
-{keys:["rssb","rsmssb","rajasthan staff selection"],name:"RSSB",domain:"rssb.rajasthan.gov.in"},{keys:["dsssb"],name:"DSSSB",domain:"dsssb.delhi.gov.in"}
-];
-const matchedDepartment=departmentLogos.find(x=>x.keys.some(k=>deptText.includes(k)));
-let logoDomain=matchedDepartment?matchedDepartment.domain:"";
-if(!logoDomain&&/^https?:\/\//i.test(j.official_website||"")){try{logoDomain=new URL(j.official_website).hostname.replace(/^www\./,"")}catch(_){}}
-const departmentName=(j.department||"").trim()||(matchedDepartment&&matchedDepartment.name)||(logoDomain?logoDomain:"");
-if(departmentName&&logoDomain){
-const brand=document.getElementById("departmentBrand"),logo=document.getElementById("departmentLogo"),name=document.getElementById("departmentName");
-name.textContent=departmentName;logo.alt=departmentName+" logo";logo.referrerPolicy="no-referrer";
-logo.onerror=()=>{logo.hidden=true;name.textContent=departmentName+" — official logo unavailable"};
-logo.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(logoDomain)+"&sz=128";logo.hidden=false;brand.hidden=false;
+const logoUrl=String(j.department_logo_url||j.logo_url||"").trim();
+if(logoUrl&&/^https:\/\//i.test(logoUrl)){
+  try{
+    const u=new URL(logoUrl);
+    const approvedHosts=["isro.gov.in","indianrailways.gov.in","ssc.gov.in","upsc.gov.in","nta.ac.in","drdo.gov.in","barc.gov.in","joinindiannavy.gov.in","indianarmy.nic.in","indianairforce.nic.in","sci.gov.in","tnpsc.gov.in","uppsc.up.nic.in","opsc.gov.in","keralapsc.gov.in"];
+    if(approvedHosts.some(h=>u.hostname===h||u.hostname.endsWith("."+h))){
+      const brand=document.getElementById("departmentBrand"),logo=document.getElementById("departmentLogo"),name=document.getElementById("departmentName");
+      name.textContent=String(j.department||"Department").trim();logo.alt=name.textContent+" official logo";logo.referrerPolicy="no-referrer";
+      logo.onerror=()=>{brand.hidden=true};logo.src=logoUrl;brand.hidden=false;
+    }
+  }catch(_){}
 }
 main.replaceChildren();
 const box=title=>{const s=el("section");if(title)s.append(el("h2",title));main.append(s);return s};
