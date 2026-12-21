@@ -161,7 +161,7 @@ function autoVerifyBlock(t){
  <button type="button" class="green" data-action="auto-pdf">Find & Verify PDF Automatically</button>
  <p class="status" style="color:${tone};font-weight:bold">${esc(label)}</p>
  ${report?`<p class="muted">Checked: ${esc(report.checked_at||"")} · Announcement: ${report.announcement_url&&safeUrl(report.announcement_url)?`<a href="${esc(safeUrl(report.announcement_url))}" target="_blank" rel="noopener">Open page</a>`:"Unavailable"}</p>${details}`:"<p class=\"muted\">Not run yet. Select the button to start.</p>"}
- <p class="msg" data-auto-pdf-msg></p></div>`;
+ <div data-auto-pdf-results aria-live="polite"></div><p class="msg" data-auto-pdf-msg aria-live="polite"></p></div>`;
 }
 
 function ocrBlock(t){
@@ -472,8 +472,30 @@ if(action==="auto-pdf"){
   throw new Error(detail);
  }
  if(!data?.success)throw new Error(data?.error||"Automatic PDF verification did not complete.");
- local("Automatic PDF comparison completed. Review the result below. No PDF was marked Admin-verified.");
- await load();
+ const report=data.report||{};
+ const outcome=report.outcome||"needs_review";
+ const tone=outcome==="technical_match"?"#8de0b4":outcome==="mismatch"||outcome==="failed"?"#ff9292":"#f5ce77";
+ const candidates=Array.isArray(report.candidates)?report.candidates:[];
+ const resultBox=article.querySelector("[data-auto-pdf-results]");
+ if(resultBox){
+  resultBox.innerHTML=`<div style="border:1px solid #64748b;border-radius:9px;padding:12px;margin:10px 0">
+   <b style="color:${tone}">Verification result: ${esc(outcome.replace(/_/g," ").toUpperCase())}</b>
+   <p class="muted">Checked: ${esc(report.checked_at||"")} · Candidates checked: ${candidates.length}</p>
+   ${candidates.length?candidates.map((c,i)=>`<div style="border-top:1px solid #394866;padding:9px 0">
+    <b>Candidate ${i+1}: ${esc(c.outcome||"unknown")}</b>
+    <p class="muted">${c.candidate_url&&safeUrl(c.candidate_url)?'<a href="'+esc(safeUrl(c.candidate_url))+'" target="_blank" rel="noopener">Open detected PDF</a>':"PDF URL unavailable"} · ${esc(c.label||"")}</p>
+    ${c.warnings?.length?'<p class="status">'+c.warnings.map(esc).join(" · ")+'</p>':""}
+    ${c.hard_issues?.length?'<p class="error">'+c.hard_issues.map(esc).join(" · ")+'</p>':""}
+    <pre>${esc(JSON.stringify(c.checks||{},null,2))}</pre>
+    ${c.extracted_text_preview?'<details><summary>PDF text preview</summary><pre>'+esc(c.extracted_text_preview)+'</pre></details>':""}
+   </div>`).join(""):'<p class="muted">No PDF candidates were found on the official announcement page.</p>'}
+   <p class="status">No PDF was marked Admin-verified. No task was approved or published.</p>
+  </div>`;
+ }
+ if(out)out.textContent="✓ Results are displayed here on this same job card.";
+ local("Automatic PDF comparison completed. Review the result shown here. No PDF was marked Admin-verified.");
+ if(btn){btn.disabled=false;btn.textContent="Run PDF Verification Again";}
+ article.scrollIntoView({behavior:"smooth",block:"center"});
 }else if(action==="save-pdf"){
  local("VERIFYING PDF… Please wait. Do not press the button again.");
  if(btn)btn.textContent="Verifying PDF…";
