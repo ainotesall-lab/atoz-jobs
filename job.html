@@ -8,7 +8,7 @@
 :root{--bg:#f4f5f8;--card:#fff;--ink:#1c2233;--mut:#667;--line:#e3e5ea;--brand:#7a1019;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1c1f27;--ink:#eef0f5;--mut:#a3a8b5;--line:#31353f;--brand:#9b1c28;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.5}
-header{background:var(--brand);color:#fff;padding:14px 16px}header a{color:#ffdd57;text-decoration:none}header .back-link{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid rgba(255,255,255,.65);border-radius:50%;font-size:22px;line-height:1;color:#fff;text-decoration:none;background:rgba(255,255,255,.12)}header .back-link:focus-visible{outline:3px solid #ffdd57;outline-offset:3px}
+header{background:var(--brand);color:#fff;padding:14px 16px}header .header-inner{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}header .back-link{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border:1px solid rgba(255,255,255,.65);border-radius:50%;font-size:22px;line-height:1;color:#fff;text-decoration:none;background:rgba(255,255,255,.12)}header .back-link:focus-visible{outline:3px solid #ffdd57;outline-offset:3px}header .site-heading{min-width:0}header h1{font-size:clamp(18px,4vw,23px);line-height:1.2;margin:0 0 3px;color:#fff}header .tagline{font-size:12px;line-height:1.35;margin:0;color:#f4e9e9}
 main{max-width:760px;margin:auto;padding:12px}.department-brand{max-width:760px;margin:12px auto 0;padding:12px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700;text-align:center}.department-brand[hidden]{display:none}.department-brand img{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#fff;padding:4px}.department-brand .dept-fallback{width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff0c2;color:#7a1019;border:2px solid #d7ad42;font-size:20px;font-weight:800}.department-brand span{overflow-wrap:anywhere}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 h1{font-size:1.3rem;margin:0 0 6px}h2{font-size:1.05rem;margin:0 0 8px}
@@ -19,7 +19,7 @@ p{white-space:pre-line;margin:6px 0;overflow-wrap:anywhere}.mut{color:var(--mut)
 </style>
 </head>
 <body>
-<header><a class="back-link" href="index.html" aria-label="Back to all updates" title="All updates">←</a></header>
+<header><div class="header-inner"><a class="back-link" href="index.html" aria-label="Back to all updates" title="All updates">←</a><div class="site-heading"><h1>A to Z Job Updates</h1><p class="tagline">Latest Government Jobs • Admit Cards • Results • Answer Keys • Admissions<br>One Place for Every Important Exam Update</p></div></div></header>
 <div id="departmentBrand" class="department-brand" hidden><img id="departmentLogo" alt=""><span id="departmentName"></span></div>
 <main id="main"><section>Loading…</section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
