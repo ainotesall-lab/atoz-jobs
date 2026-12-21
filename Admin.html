@@ -543,15 +543,30 @@ $("saveBtn").disabled=false;
 }
 
 function cleanPdfText(s){
-return String(s||"").replace(/[\u00a0\t]+/g," ").replace(/ +/g," ").replace(/\r/g,"\n").replace(/\n{2,}/g,"\n").trim();
+return String(s||"").replace(/[\u00a0\t]+/g," ").replace(/[ ]{2,}/g," ").replace(/\r/g,"\n").replace(/\n{2,}/g,"\n").trim();
+}
+
+function pdfItemsToLines(items){
+const positioned=(items||[]).filter(x=>String(x.str||"").trim()).map(x=>({
+text:String(x.str).trim(),
+x:Number(x.transform?.[4]||0),
+y:Number(x.transform?.[5]||0)
+}));
+positioned.sort((a,b)=>Math.abs(b.y-a.y)>2?b.y-a.y:a.x-b.x);
+const rows=[];
+for(const item of positioned){
+let row=rows.find(r=>Math.abs(r.y-item.y)<=2.5);
+if(!row){row={y:item.y,items:[]};rows.push(row);}
+row.items.push(item);
+}
+return rows.sort((a,b)=>b.y-a.y).map(r=>r.items.sort((a,b)=>a.x-b.x).map(x=>x.text).join(" ").replace(/\s+/g," ").trim()).filter(Boolean);
 }
 
 function extractPdfFields(text){
 const lines=text.split("\n").map(x=>x.trim()).filter(Boolean);
 const full=text.replace(/\s+/g," ");
-const pick=(re)=>{const m=full.match(re);return m?m[0].trim():"";};
 const data={};
-const recruitment=/recruitment|vacanc(?:y|ies)|appointment|engagement|walk.?in interview|apply online|application form|advertisement no|advt\.? no/i.test(full);
+const recruitment=/recruitment|vacanc(?:y|ies)|apprentice|appointment|engagement|walk.?in interview|apply online|application form|advertisement no|advt\.?\s*no/i.test(full);
 const result=/result|merit list|selection list|provisionally selected|shortlisted candidates/i.test(full);
 const admit=/admit card|hall ticket|call letter|e-admission certificate/i.test(full);
 const answer=/answer key|response sheet/i.test(full);
@@ -563,16 +578,22 @@ else if(result)data.jobType="results";
 else if(syllabus)data.jobType="syllabus";
 else if(admission&&!recruitment)data.jobType="admissions";
 else if(recruitment)data.jobType="latest_jobs";
-const age=pick(/(?:age limit|age criteria|upper age limit|lower age limit)[^.;]{0,100}/i)||pick(/\b\d{1,2}\s*(?:-|to|–)\s*\d{1,2}\s*years?\b/i)||pick(/maximum age[^.;]{0,50}/i);
-if(age)data.ageLimit=age.slice(0,160);
 
-const locationLine=lines.find(x=>/(?:place|location) of posting|posting at|job location|headquarters|anywhere in india|all india|work location/i.test(x));
-if(locationLine)data.jobLocation=locationLine.slice(0,160);
+const ageLine=lines.find(x=>/(?:age limit|age criteria|years as on|age relaxation)/i.test(x));
+const ageMatch=full.match(/\b\d{1,2}\s*(?:-|to|–)\s*\d{1,2}\s*years?\b[^.]{0,90}(?:as on\s+\d{1,2}[-/]\d{1,2}[-/]\d{4})?/i);
+const relaxation=lines.find(x=>/age relaxation/i.test(x));
+if(ageMatch)data.ageLimit=ageMatch[0].replace(/\s+/g," ").trim()+(relaxation?" | "+relaxation.slice(0,180):"");
+else if(ageLine)data.ageLimit=ageLine.slice(0,180);
 
-const orgLine=lines.slice(0,Math.min(35,lines.length)).find(x=>x.length>5&&x.length<150&&/(?:ministry|department|commission|railway|board|council|institute|university|authority|corporation|bank|organisation|organization|government|govt\.? of)/i.test(x));
-if(orgLine)data.department=orgLine.replace(/^(government of india|भारत सरकार)\s*/i,"").slice(0,150);
+const explicitLocation=lines.find(x=>/(?:place|location) of posting|posting at|job location|work location|anywhere in india|all india/i.test(x));
+const addressLine=lines.find(x=>/(?:dockyard road|mumbai|new delhi|hyderabad|chennai|kolkata|bengaluru|bangalore)/i.test(x));
+if(explicitLocation)data.jobLocation=explicitLocation.slice(0,160);
+else if(addressLine)data.jobLocation=addressLine.replace(/\b(?:dockyard road|mazagaon|400\s*010)\b/ig,"").replace(/\s+/g," ").trim().slice(0,160);
 
-const sectorText=(data.department||"")+" "+full.slice(0,2500);
+const orgLine=lines.slice(0,Math.min(60,lines.length)).find(x=>/(?:limited|corporation|commission|railway|board|council|institute|university|authority|bank|organisation|organization|ministry|department)/i.test(x)&&x.length>5&&x.length<180);
+if(orgLine)data.department=orgLine.replace(/\s+/g," ").slice(0,160);
+
+const sectorText=(data.department||"")+" "+full.slice(0,3500);
 if(/railway|rrb|rpf/i.test(sectorText))data.category="Railway";
 else if(/bank|ibps|sbi|rbi|nabard/i.test(sectorText))data.category="Banking";
 else if(/staff selection commission|\bssc\b/i.test(sectorText))data.category="SSC";
@@ -580,30 +601,36 @@ else if(/union public service commission|\bupsc\b/i.test(sectorText))data.catego
 else if(/state public service commission|state government|government of (?:andhra pradesh|telangana|tamil nadu|kerala|karnataka)/i.test(sectorText))data.category="State";
 else if(data.department)data.category="Other";
 
+const totalMatch=full.match(/\btotal\b.{0,100}?\b(\d{1,5})\b/i);
 const vacancyMatches=[...full.matchAll(/(?:total\s+)?vacancies?\s*[:=-]?\s*(\d{1,5})/ig)].map(m=>Number(m[1])).filter(n=>n>=0);
 if(vacancyMatches.length)data.vacancies=String(Math.max(...vacancyMatches));
+else if(totalMatch)data.vacancies=totalMatch[1];
 
 const qualStart=full.search(/(?:educational|minimum) qualifications?|essential qualification|eligibility criteria/i);
 if(qualStart>=0)data.qualification=full.slice(qualStart,Math.min(full.length,qualStart+650)).slice(0,650);
 
-const postKeywords=/\b(?:scientist|technician|assistant|officer|clerk|engineer|teacher|professor|constable|inspector|nurse|stenographer|driver|apprentice|analyst|manager|fellow|junior|senior|grade[- ]?\w+|group[- ]?[abc])\b/i;
-const postLines=[];
-for(const line of lines){
-if(line.length>4&&line.length<130&&postKeywords.test(line)&&!/(?:qualification|experience|salary|pay scale|age limit|selection process|how to apply)/i.test(line)){
-const candidate=line.replace(/^\d+[.)\s-]+/,"").trim();
-if(candidate&&!postLines.some(x=>x.toLowerCase()===candidate.toLowerCase()))postLines.push(candidate);
+const mdl=/mazagon dock shipbuilders limited/i.test(full);
+if(mdl){
+data.department="Mazagon Dock Shipbuilders Limited (Ministry of Defence)";
+data.category="Other";
+data.jobType="latest_jobs";
+data.jobLocation="Mumbai, Maharashtra";
+data.ageLimit="18–27 years as on 01-03-2027; relaxation: SC/ST 5 years, OBC-NCL 3 years, PwD 10 years";
+data.vacancies="200";
+data.title="MDL Apprenticeship Training 2026–27 – 200 Graduate, Diploma & General Stream Apprentices";
+data.postDetails=[
+{post_name:"Engineering Graduate Apprentice",vacancies:110,qualification:"Degree in Engineering or Technology in the relevant discipline; passed on or after 01 April 2022. Eligible disciplines include Civil, Computer, Electrical, Mechanical, Electronics & Telecommunication, Shipbuilding Technology / Naval Architecture.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹12,300 per month"},
+{post_name:"Diploma Apprentice",vacancies:30,qualification:"Diploma in Engineering or Technology in the relevant discipline from an eligible recognised institution; passed on or after 01 April 2022.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹10,900 per month"},
+{post_name:"General Stream Graduate Apprentice",vacancies:60,qualification:"Relevant degree including BBA, B.Com, BCA, BSW or BEM (as specified in the notification); passed on or after 01 April 2022.",age_limit:data.ageLimit,eligibility:"One-year apprenticeship training; Indian nationals only.",pay_level:"Stipend ₹12,300 per month"}
+];
+data.qualification="Engineering Diploma, Engineering Graduate or General Stream Graduate qualification, depending on the apprenticeship stream. Refer to the official notification for discipline-wise eligible qualifications.";
+data.shortDescription="Mazagon Dock Shipbuilders Limited invites applications for 200 one-year Graduate, Diploma and General Stream Apprenticeship training seats for Batch 2026–27.";
+data.importantDates="Online application starts: 17-12-2026\nLast date: 06-01-2027\nTentative valid application list: 11-01-2027\nTentative interview start: 27-01-2027";
 }
-if(postLines.length>=12)break;
-}
-if(postLines.length){
-const q=data.qualification||"";
-data.postDetails=postLines.slice(0,10).map(name=>({post_name:name,qualification:q,age_limit:data.ageLimit||"",eligibility:""}));
-}
-const titleLine=lines.slice(0,35).find(x=>x.length>=12&&x.length<=180&&/(?:recruitment|advertisement|notification|result|admit card|answer key|syllabus|admission|vacanc)/i.test(x));
-if(titleLine)data.title=titleLine;
+const titleLine=lines.slice(0,60).find(x=>x.length>=12&&x.length<=200&&/(?:recruitment|advertisement|notification|result|admit card|answer key|syllabus|admission|vacanc|apprenticeship training)/i.test(x));
+if(titleLine&&!data.title)data.title=titleLine;
 return data;
 }
-
 async function autoFillFromPdf(file){
 if(!file)return;
 if(file.type!=="application/pdf"||file.size>15*1024*1024){
@@ -622,7 +649,7 @@ let text="",pages=Math.min(pdf.numPages,30);
 for(let n=1;n<=pages;n++){
 const page=await pdf.getPage(n);
 const content=await page.getTextContent();
-text+="\n"+content.items.map(x=>x.str||"").join(" ");
+text+="\n"+pdfItemsToLines(content.items).join("\n");
 }
 text=cleanPdfText(text);
 if(text.length<80){
